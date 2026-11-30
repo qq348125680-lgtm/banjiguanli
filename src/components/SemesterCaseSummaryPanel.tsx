@@ -6,7 +6,7 @@ import {defaultSemesterStart,semesterPeriod,summarizeSemester,semesterReportText
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
 import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
-import {verifySemesterBusinessCounts,semesterBusinessText,SEMESTER_BUSINESS_KINDS} from '../lib/class-semester-business-summary.mjs';
+import {verifySemesterBusinessCounts,semesterBusinessText,SEMESTER_BUSINESS_KINDS,semesterScopeKey} from '../lib/class-semester-business-summary.mjs';
 
 type Stats=ReturnType<typeof summarizeSemester>;
 type BusinessRaw={startOn:string;endOn:string;currentRosterCount:number;counts:Record<string,number>};
@@ -29,13 +29,13 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
    ]);
    return {cases:summarizeSemester(period,rows),business:verifySemesterBusinessCounts(rawBusiness,period)};
   }).then(result=>{if(current===request.current){
-   setVerifiedOn(schoolToday());setVerifiedPeriodKey(period.start+'|'+period.through);setBusiness(result.business);setValue(result.cases);
+   setVerifiedOn(schoolToday());setVerifiedPeriodKey(semesterScopeKey(period));setBusiness(result.business);setValue(result.cases);
   }})
    .catch(()=>{if(current===request.current)setError('学期内有月份或班务分类数据未完整读取，无法生成可靠的综合总结。请刷新后重试。')})
    .finally(()=>{if(current===request.current)setBusy(false)});
   return ()=>{request.current++};
  },[load,loadBusiness,period.start,period.through,revision]);
- const ready=Boolean(value&&business&&verifiedOn&&verifiedPeriodKey===period.start+'|'+period.through);
+ const ready=Boolean(value&&business&&verifiedOn&&verifiedPeriodKey===semesterScopeKey(period));
  const provenance=ready?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['六类班务业务表的服务端精确计数','已授权事件工单月度统计','工单处理流水操作统计'],limitations:'六类班务统计只覆盖当前在读学生；历史归档学生不纳入。工单和原记录分别计数，同一事项可能重复出现，不计算独立事件总数或完成率。'}):null;
  const text=ready&&value&&business&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、综合班务记录'+String.fromCharCode(10)+semesterBusinessText(business)+String.fromCharCode(10,10)+'七、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
  const copy=async()=>{
