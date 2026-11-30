@@ -1,4 +1,4 @@
-import {validateRecordPage,validateRecordDates} from './class-records.mjs';
+import {validateRecordPage,validateRecordDates,CLASS_RECORD_KINDS,CLASS_RECORDS} from './class-records.mjs';
 import {buildClassEventFeed} from './class-event-system.mjs';
 import {buildClassRelationships} from './class-relationships.mjs';
 /** V7 Alpha8 safe read-only bridge. Never calls insert/update/delete/upsert/rpc. */
@@ -87,6 +87,30 @@ export function createReadOnlyBridge(client){
   return {items:data??[],count:count??null,page,pageSize,students:members};
  }
 
+ /** Safe semester counts: owner-scoped, current students only, no private record fields.
+  * PostgREST HEAD + exact count; any permission/connection error aborts the whole report.
+  */
+ async function classSemesterCountsForOwner(classId,startOn,endOn){
+  assertUuid(classId);
+  if(!startOn||!endOn)throw Error('请先选择完整学期日期');
+  validateRecordDates(startOn,endOn);
+  await verifyOwner(classId);
+  const members=await studentsForOwner(classId);
+  if(members.length>500)throw Error('班级人数超过报告安全查询上限');
+  const currentRosterCount=members.length;
+  if(!currentRosterCount)return {startOn,endOn,currentRosterCount,counts:Object.fromEntries(CLASS_RECORD_KINDS.map(k=>[k,0]))};
+  const studentIds=members.map(s=>s.id);
+  const rows=await Promise.all(CLASS_RECORD_KINDS.map(async kind=>{
+   const def=CLASS_RECORDS[kind];
+   let query=client.from(def.table).select('id',{count:'exact',head:true}).in('student_id',studentIds);
+   if(def.classScoped)query=query.eq('class_id',classId);
+   const {count,error}=await query.gte(def.date,startOn).lte(def.date,endOn);
+   if(error)throw error;
+   if(!Number.isSafeInteger(count)||count<0)throw Error(kind+'统计数量未返回或不可靠');
+   return [kind,count];
+  }));
+  return {startOn,endOn,currentRosterCount,counts:Object.fromEntries(rows)};
+ }
  /** Read a class's current seats, dorms and cadre assignments with server RLS enforced. */
  async function classOrganizationForOwner(classId){
   assertUuid(classId);await verifyOwner(classId);
@@ -199,5 +223,5 @@ export function createReadOnlyBridge(client){
   }));
   return {student,sections:Object.fromEntries(results)};
  }
- return Object.freeze({user,ownedClasses,authorizedClasses,studentsForOwner,submissionsForOwner,mySubmissions,pendingCountForOwner,auditForOwner,dossierForOwner,dossierPageForOwner,classRecordsForOwner,classOrganizationForOwner,classEventsForOwner,classRelationshipsForOwner,pointRulesForOwner,cadreDirectoryForOwner});
+ return Object.freeze({user,ownedClasses,authorizedClasses,studentsForOwner,submissionsForOwner,mySubmissions,pendingCountForOwner,auditForOwner,dossierForOwner,dossierPageForOwner,classRecordsForOwner,classSemesterCountsForOwner,classOrganizationForOwner,classEventsForOwner,classRelationshipsForOwner,pointRulesForOwner,cadreDirectoryForOwner});
 }
