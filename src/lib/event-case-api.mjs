@@ -2,6 +2,7 @@ import {assertUuid} from './supabase-readonly-adapter.mjs';
 import {inboxDefinitions,assertInboxQueryResult,buildInboxSummary} from './event-task-inbox.mjs';
 import {schoolToday,validateSchoolDate,addSchoolDays,dueReminderDefinitions,verifyDueResponse,verifyWorkloadRows} from './case-deadline-model.mjs';
 import {validateNudgeInput,verifyPendingNudges} from './case-nudge-model.mjs';
+import {familyFollowupWindows,verifyFamilyFollowupGroup} from './family-followup-model.mjs';
 
 export const CASE_KINDS=Object.freeze(['考勤','请假','违纪','积分','值日','家校沟通','其他']);
 export const CASE_STATES=Object.freeze(['待分派','处理中','待复核','已结案']);
@@ -94,6 +95,37 @@ export function createEventCaseApi(client){
    return verifyDueResponse(response,group,classId,owned?null:u.id);
   }));
   return {today,owned,groups,total:groups.reduce((n,g)=>n+g.count,0)};
+ }
+ /** Home-screen family followups are exactly owner-scoped, based only on
+  * existing v7_event_cases and manually chosen due dates. No family phone
+  * number, conversation summary or guardian relationship is ever queried.
+  */
+ async function familyFollowups(classId){
+  const u=await user();assertUuid(classId);
+  const {data:owner,error:oe}=await client.from('classes').select('id')
+   .eq('id',classId).eq('owner_id',u.id).maybeSingle();
+  if(oe)throw oe;
+  if(!owner)throw Error('仅班主任可查看全班家校回访安排');
+  const today=schoolToday();
+  const groups=await Promise.all(familyFollowupWindows(today).map(async(group)=>{
+   let q=client.from('v7_event_cases')
+    .select('id,class_id,student_id,title,kind,status,due_on',{count:'exact'})
+    .eq('class_id',classId).eq('kind','家校沟通').neq('status','已结案');
+   if(group.type==='lt')q=q.lt('due_on',group.date);
+   else if(group.type==='window')q=q.gte('due_on',group.from).lte('due_on',group.to);
+   else q=q.is('due_on',null);
+   const result=await q.order('created_at',{ascending:false}).limit(5);
+   return verifyFamilyFollowupGroup(result,group,classId);
+  }));
+  return {today,groups,total:groups.reduce((x,g)=>x+g.count,0)};
+ }
+ async function monthlyReport(classId,monthStart){
+  await user();assertUuid(classId);validateSchoolDate(monthStart);
+  if(!monthStart.endsWith('-01'))throw Error('月报统计日期必须为每月一号');
+  const {data,error}=await client.rpc('v7_monthly_case_report',{p_class_id:classId,p_month_start:monthStart});
+  if(error)throw error;
+  if(!Array.isArray(data))throw Error('本月统计返回的数据不完整');
+  return data;
  }
  /** One owner-only RPC aggregates all state/category/assignee totals. */
  /** Only verified class owners can enumerate completed work orders.
@@ -263,5 +295,5 @@ export function createEventCaseApi(client){
   if(error)throw error;if(!data||data.id!==caseId||!CASE_STATES.includes(data.status))throw Error('工单变更结果未能核实');
   return data;
  }
- return Object.freeze({list,closedArchive,weeklyReport,studentSummary,taskInbox,dueDigest,classOverview,setDeadline,sendNudge,pendingNudges,sourceLinks,history,assignees,findByRequestKey,create,transition});
+ return Object.freeze({list,closedArchive,weeklyReport,monthlyReport,familyFollowups,studentSummary,taskInbox,dueDigest,classOverview,setDeadline,sendNudge,pendingNudges,sourceLinks,history,assignees,findByRequestKey,create,transition});
 }
