@@ -5,6 +5,7 @@ import {schoolMonth} from '../lib/class-monthly-case-report.mjs';
 import {defaultSemesterStart,semesterPeriod,summarizeSemester,semesterReportText} from '../lib/class-semester-case-summary.mjs';
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
+import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 
 type Stats=ReturnType<typeof summarizeSemester>;
 type Props={load:(monthStart:string)=>Promise<{metric:string;item:string;amount:number|string}[]>;className:string};
@@ -26,7 +27,8 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
    .finally(()=>{if(current===request.current)setBusy(false)});
   return ()=>{request.current++};
  },[load,period.start,revision]);
- const text=useMemo(()=>value?semesterReportText(className,period,value):'',[value,className,period.start,period.through]);
+ const provenance=value?reportProvenance({type:'semester-cases',scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['已授权事件工单月度统计','对应处理流水的月度操作统计'],limitations:'仅覆盖事件工单，不包含原始班级考勤等全量业务；结案、退回和催办均按操作次数统计。'}):null;
+ const text=value&&provenance?semesterReportText(className,period,value)+'\\n\\n六、数据来源与范围\\n'+provenanceText(provenance):'';
  const copy=async()=>{
   if(!value)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
@@ -73,7 +75,7 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
    <PrintDocument id="print-semester-report">
     <h1>{className} · 学期事件跟进工作总结</h1>
     <pre>{text}</pre>
-    <p>系统依据六个月内已授权工单与处理流水生成，请核对实际校历及完整班务台账后归档。</p>
+    <p>系统依据设定周期内已授权工单与处理流水生成，请核对实际校历及完整班务台账后归档。</p>
    </PrintDocument>
    <p className="muted">仅统计当前工单系统中的已登记事项，不把事件次数当成学生成绩或品行判断，也不包含全部原始考勤记录。</p>
   </>}
