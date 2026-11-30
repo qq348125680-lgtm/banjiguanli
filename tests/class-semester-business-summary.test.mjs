@@ -34,3 +34,10 @@ test('verified zero counts are allowed without inventing other outcomes',()=>{
  const zero=verifySemesterBusinessCounts({...valid,currentRosterCount:0,counts:Object.fromEntries(SEMESTER_BUSINESS_KINDS.map(k=>[k,0]))},period);
  assert.equal(zero.recordTotal,0);
 });
+
+test('report rendering rejects unchecked totals and incomplete category objects',()=>{
+ const verified=verifySemesterBusinessCounts(valid,period);
+ assert.throws(()=>semesterBusinessText({...verified,recordTotal:999}),/不一致/);
+ const missing={...verified.counts};delete missing['考勤'];
+ assert.throws(()=>semesterBusinessText({...verified,counts:missing}),/缺失/);
+});
