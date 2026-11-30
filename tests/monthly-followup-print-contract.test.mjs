@@ -46,7 +46,7 @@ test('月报和结案档案真实打印A4，仅打印经过查询的本页而不
  const style=read('src/style.css');
  const app=read('src/App.tsx');
  const preview=read('src/components/WeeklyCaseArchivePreview.tsx');
- assert.match(monthly,/window\.print\(\)/);
+ assert.match(monthly,/activatePrintArea\('print-monthly-case'\)/);
  assert.match(monthly,/navigator\.clipboard\.writeText\(report\)/);
  assert.match(monthly,/new Blob\(/);
  assert.match(monthly,/verifyMonthlyRows\(rows\)/);
