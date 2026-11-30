@@ -16,18 +16,18 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
  const request=useRef(0);
  const period=useMemo(()=>semesterPeriod(startMonth),[startMonth]);
  useEffect(()=>{
-  const current=++request.current;setBusy(true);setValue(null);setError('');setNote('');
+  const current=++request.current;setBusy(true);setValue(null);setVerifiedOn('');setError('');setNote('');
   withReadDeadline(async()=>{
    const rows=await Promise.all(period.activeMonths.map(async month=>({
     month,rows:await load(month+'-01')
    })));
    return summarizeSemester(period,rows);
-  }).then(v=>{if(current===request.current)setValue(v)})
+  }).then(v=>{if(current===request.current){setVerifiedOn(schoolToday());setValue(v)}})
    .catch(()=>{if(current===request.current)setError('学期内有月份的数据未完整读取，无法生成可靠总结。请刷新再试。')})
    .finally(()=>{if(current===request.current)setBusy(false)});
   return ()=>{request.current++};
  },[load,period.start,revision]);
- const provenance=value?reportProvenance({type:'semester-cases',scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['已授权事件工单月度统计','对应处理流水的月度操作统计'],limitations:'仅覆盖事件工单，不包含原始班级考勤等全量业务；结案、退回和催办均按操作次数统计。'}):null;
+ const provenance=value?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['已授权事件工单月度统计','对应处理流水的月度操作统计'],limitations:'仅覆盖事件工单，不包含原始班级考勤等全量业务；结案、退回和催办均按操作次数统计。'}):null;
  const text=value&&provenance?semesterReportText(className,period,value)+'\\n\\n六、数据来源与范围\\n'+provenanceText(provenance):'';
  const copy=async()=>{
   if(!value)return;
