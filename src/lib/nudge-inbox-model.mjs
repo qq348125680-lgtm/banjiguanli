@@ -3,7 +3,7 @@ import {schoolToday,validateSchoolDate} from './case-deadline-model.mjs';
 /** Elapsed school calendar days since a nudge was created; never use local device TZ. */
 export function nudgeAgeDays(createdAt,today=schoolToday()){
  validateSchoolDate(today);
- if(typeof createdAt!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T/.test(createdAt))return null;
+ if(typeof createdAt!=='string'||!new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T').test(createdAt))return null;
  const instant=new Date(createdAt);
  if(!Number.isFinite(instant.getTime()))return null;
  const createdSchoolDay=schoolToday(instant);
