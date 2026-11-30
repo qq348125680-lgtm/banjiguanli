@@ -5,7 +5,7 @@ import {EventRelationshipPreview} from './EventRelationshipPreview';
 import {TaskInboxPreview} from './TaskInboxPreview';
 import {CaseDeadlinePreview,CaseOverviewPreview} from './CaseDeadlinePreview';
 import {CaseNudgeInboxPreview} from './CaseNudgeInboxPreview';
-import {WeeklyCaseArchivePreview} from './WeeklyCaseArchivePreview';
+import {WeeklyCaseArchivePreview,StudentGrowthPreview} from './WeeklyCaseArchivePreview';
 
 /** Public, browser-only layout sample. Contains no accounts, rows, fake students, keys or writes. */
 const TABS=[
@@ -35,7 +35,7 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
     <div className="notice safe-preview-banner"><ShieldCheck size={17}/><span>安全界面预览：以下为无数据的真实布局与纯本地事件流程模板，<strong>不含模拟学生和虚构业务记录</strong>；数据库访问、身份认证及业务写入均不可用。</span></div>
     {tab==='overview'&&<><div className="stats"><div className="metric"><span>在读学生</span><b>—</b><small>尚未连接名单</small></div><div className="metric"><span>待审核</span><b>—</b><small>无法读取不显示为零</small></div><div className="metric"><span>当前身份</span><b className="metric-word">预览</b><small>非正式登录</small></div></div>
       <section className="panel"><h2>常用事务</h2><p className="muted">查看实际模块的导航结构与空白状态；操作不会写入任何记录。</p><div className="quick-grid"><button type="button" className="button secondary" onClick={()=>change('students')}>学生查询</button><button type="button" className="button secondary" onClick={()=>change('attendance')}>考勤登记</button><button type="button" className="button secondary" onClick={()=>change('review')}>待办审核</button><button type="button" className="button secondary" onClick={()=>change('records')}>班务记录</button><button type="button" className="button secondary" onClick={()=>change('events')}>事件中心</button><button type="button" className="button secondary" onClick={()=>change('relations')}>用户关系</button></div></section><TaskInboxPreview/><CaseDeadlinePreview/><CaseNudgeInboxPreview/></>}
-    {tab==='students'&&<StudentsPanel students={[]} search={search} onSearch={setSearch} loading={false}/>}
+    {tab==='students'&&<><StudentsPanel students={[]} search={search} onSearch={setSearch} loading={false}/><StudentGrowthPreview/></>}
     {tab==='attendance'&&<section className="panel"><h2>连续考勤</h2><p className="muted">正式系统中此处可按姓名快速筛选、只看未登记、定位下一位、记录迟到及请假。</p><div className="preview-steps"><span>日期选择</span><span>选择学生</span><span>登记类型</span><span>提交待审核</span></div><div className="preview-empty">尚未连接已授权学生名单。考勤提交已禁用。</div><button disabled className="button">提交考勤（不可用）</button></section>}
     {tab==='review'&&<section className="panel"><div className="panel-head"><div><h2>审核与班干部协作</h2><p>审核积压、重复申请及按提交人核对</p></div><span className="count">数量未知</span></div><div className="preview-empty">暂无已授权的审核记录。这里不会生成虚构的待办或审核结果。</div><button disabled className="button">批准并入账（不可用）</button></section>}
     {tab==='records'&&<section className="panel"><div className="panel-head"><div><h2>班务记录中心</h2><p>六类业务的只读筛选、分页、核对与安全导出</p></div><span className="count">只读版式</span></div><div className="record-tabs" role="group" aria-label="预览班务分类">{['考勤','请假','违纪','积分','值日','家校沟通'].map(x=><button key={x} type="button" aria-pressed={kind===x} className={kind===x?'active':''} onClick={()=>setKind(x)}>{x}</button>)}</div><div className="preview-empty">“{kind}”当前无可用数据。正式业务操作和导出均已禁用。</div></section>}
