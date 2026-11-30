@@ -12,6 +12,7 @@ export function verifyGrowthSnapshot(student,sections,caseSummary){
   throw Error('学生身份信息缺失');
  if(!Array.isArray(sections)||sections.length!==GROWTH_CATEGORIES.length)
   throw Error('六类成长数据不完整');
+ /** @type {Record<string,number>} */
  const counts={};
  for(const result of sections){
   if(!result||!GROWTH_CATEGORIES.includes(result.section)||Object.hasOwn(counts,result.section))
@@ -22,6 +23,7 @@ export function verifyGrowthSnapshot(student,sections,caseSummary){
   throw Error('学生档案分类有缺失');
  if(!caseSummary||typeof caseSummary.counts!=='object')
   throw Error('事件工单统计尚未成功读取');
+ /** @type {Record<string,number>} */
  const statuses={};
  for(const st of GROWTH_CASE_STATUSES)statuses[st]=safeCount(caseSummary.counts[st]);
  const total=Object.values(statuses).reduce((sum,n)=>sum+n,0);
