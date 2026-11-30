@@ -2,6 +2,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
+import {schoolToday} from '../lib/case-deadline-model.mjs';
+import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 import {collectCompleteArchive,MAX_ARCHIVE_PRINT_ROWS} from '../lib/complete-case-archive.mjs';
 import {CASE_KINDS} from '../lib/event-case-api.mjs';
 import type {StudentItem} from '../lib/bridge';
@@ -21,16 +23,17 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  const [page,setPage]=useState(1),[data,setData]=useState<ArchiveResult|null>(null);
  const [busy,setBusy]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0),seq=useRef(0);
  const [allArchive,setAllArchive]=useState<{items:ArchiveItem[];count:number;pageCount:number}|null>(null);
+ const [verifiedDate,setVerifiedDate]=useState('');
  const [allBusy,setAllBusy]=useState(false),[allError,setAllError]=useState('');
  const allSeq=useRef(0);
- useEffect(()=>{allSeq.current++;setAllArchive(null);setAllError('');setAllBusy(false)},[kind,from,to,load]);
+ useEffect(()=>{allSeq.current++;setAllArchive(null);setVerifiedDate('');setAllError('');setAllBusy(false)},[kind,from,to,load]);
  const prepareFull=async()=>{
   if(allBusy||busy||!data||data.count===0)return;
   const token=++allSeq.current;
-  setAllBusy(true);setAllArchive(null);setAllError('');
+  setAllBusy(true);setAllArchive(null);setVerifiedDate('');setAllError('');
   try{
    const result=await collectCompleteArchive(load,{kind,from,to});
-   if(token===allSeq.current)setAllArchive(result);
+   if(token===allSeq.current){setVerifiedDate(schoolToday());setAllArchive(result)}
   }catch(e){if(token===allSeq.current)setAllError(e instanceof Error?e.message:'完整档案读取失败');}
   finally{if(token===allSeq.current)setAllBusy(false)}
  };
@@ -44,6 +47,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  },[load,page,kind,from,to,revision]);
  const names=useMemo(()=>new Map(roster.map(s=>[s.id,s.name])),[roster]);
  const pages=data?Math.max(1,Math.ceil(data.count/10)):null;
+ const archiveSource=allArchive?provenanceText(reportProvenance({type:'closed-archive',generatedOn:verifiedDate,scope:`${className} · ${kind} · ${from||'不限'} 至 ${to||'不限'} · 全部 ${allArchive.count} 条`,sources:['已授权结案工单分页记录','两轮页面内容一致性核对'],limitations:'打印件为核对时数据，非数据库事务快照；不包含工单全部处理流水。'})):'';
  return <section className="panel closed-case-archive" aria-label="班级结案工单档案">
   <div className="panel-head"><div><h2>已结案事件档案</h2><p>直接查看原工单与处理流水 · 不复制、不隐藏原始历史</p></div>
    <button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>刷新档案</button></div>
@@ -90,7 +94,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
   {allArchive&&<PrintDocument id="print-archive-all">
    <h1>{className} · 已结案事件工单完整筛选档案</h1>
    <p>筛选类别：{kind}　结案范围：{from||'不限'} — {to||'不限'}</p>
-   <p>本次已核对 {allArchive.pageCount} 页，共 {allArchive.count} 条；仅用于班主任内部核对。</p>
+   <p>本次已核对 {allArchive.pageCount} 页，共 {allArchive.count} 条；仅用于班主任内部核对。</p><pre>{archiveSource}</pre>
    <table><thead><tr><th>序号</th><th>学生</th><th>类别</th><th>原工单标题</th><th>结案日期</th></tr></thead>
     <tbody>{allArchive.items.map((item,i)=><tr key={item.id}><td>{i+1}</td><td>{names.get(item.student_id)??'历史学生'}</td><td>{item.kind}</td><td>{item.title}</td><td>{fmt(item.closed_at)}</td></tr>)}</tbody>
    </table>
