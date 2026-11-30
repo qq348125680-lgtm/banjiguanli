@@ -17,10 +17,11 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
  const [value,setValue]=useState<Stats|null>(null),[business,setBusiness]=useState<BusinessSummary|null>(null),[busy,setBusy]=useState(true),
  [error,setError]=useState(''),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
  const [verifiedOn,setVerifiedOn]=useState('');
+ const [verifiedPeriodKey,setVerifiedPeriodKey]=useState('');
  const request=useRef(0);
  const period=useMemo(()=>semesterPeriod(startMonth),[startMonth]);
  useEffect(()=>{
-  const current=++request.current;setBusy(true);setValue(null);setBusiness(null);setVerifiedOn('');setError('');setNote('');
+  const current=++request.current;setBusy(true);setValue(null);setBusiness(null);setVerifiedOn('');setVerifiedPeriodKey('');setError('');setNote('');
   withReadDeadline(async()=>{
    const [rows,rawBusiness]=await Promise.all([
     Promise.all(period.activeMonths.map(async month=>({month,rows:await load(month+'-01')}))),
@@ -28,26 +29,28 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
    ]);
    return {cases:summarizeSemester(period,rows),business:verifySemesterBusinessCounts(rawBusiness,period)};
   }).then(result=>{if(current===request.current){
-   setVerifiedOn(schoolToday());setBusiness(result.business);setValue(result.cases);
+   setVerifiedOn(schoolToday());setVerifiedPeriodKey(period.start+'|'+period.through);setBusiness(result.business);setValue(result.cases);
   }})
    .catch(()=>{if(current===request.current)setError('学期内有月份或班务分类数据未完整读取，无法生成可靠的综合总结。请刷新后重试。')})
    .finally(()=>{if(current===request.current)setBusy(false)});
   return ()=>{request.current++};
  },[load,loadBusiness,period.start,period.through,revision]);
- const provenance=value&&business&&verifiedOn?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['六类班务业务表的服务端精确计数','已授权事件工单月度统计','工单处理流水操作统计'],limitations:'六类班务统计只覆盖当前在读学生；历史归档学生不纳入。工单和原记录分别计数，同一事项可能重复出现，不计算独立事件总数或完成率。'}):null;
- const text=value&&business&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、综合班务记录'+String.fromCharCode(10)+semesterBusinessText(business)+String.fromCharCode(10,10)+'七、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
+ const ready=Boolean(value&&business&&verifiedOn&&verifiedPeriodKey===period.start+'|'+period.through);
+ const provenance=ready?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['六类班务业务表的服务端精确计数','已授权事件工单月度统计','工单处理流水操作统计'],limitations:'六类班务统计只覆盖当前在读学生；历史归档学生不纳入。工单和原记录分别计数，同一事项可能重复出现，不计算独立事件总数或完成率。'}):null;
+ const text=ready&&value&&business&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、综合班务记录'+String.fromCharCode(10)+semesterBusinessText(business)+String.fromCharCode(10,10)+'七、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
  const copy=async()=>{
-  if(!value)return;
+  if(!ready||!text)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
    await navigator.clipboard.writeText(text);
    setNote('总结正文已复制，可以粘贴到 Word。');
   }catch{setNote('复制不可用，请选择下方总结正文手动复制。')}
  };
  const download=()=>{
-  if(!value)return;
+  if(!ready||!text)return;
   const href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'}));
-  const a=document.createElement('a');a.href=href;a.download='班级学期综合工作总结_'+startMonth+'.txt';a.click();
-  URL.revokeObjectURL(href);
+  const a=document.createElement('a');a.href=href;a.download='班级学期综合工作总结_'+startMonth+'.txt';
+  document.body.appendChild(a);a.click();a.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(href),1500);
  };
  return <section className="panel semester-case-summary" aria-label="班级学期综合工作总结">
   <div className="panel-head"><div><h2>班级学期综合工作总结</h2><p>六类班务精确计数 + 事件工单操作统计 · 学期起始月可调整</p></div><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
@@ -58,7 +61,7 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
   <p className="muted">统计截至 {period.through}，已纳入 {period.monthsReported}/6 个月。{period.complete?'设定周期已结束。':'本学期尚未结束，当前数据属于阶段性总结。'} 学期起始月请按学院实际校历调整。</p>
   {busy&&<p className="muted" role="status">正在核对六类班务总数、月度工单与处理流水…</p>}
   {error&&<p role="alert" className="notice error">{error}</p>}
-  {value&&business&&<>
+  {ready&&value&&business&&<>
    <div className="semester-month-breakdown">
     <h3>六类班务记录 · 精确数量</h3>
     <p className="muted">统计 {business.startOn} 至 {business.endOn} · 当前在读 {business.currentRosterCount} 人；已归档学生历史不包含在内。</p>
