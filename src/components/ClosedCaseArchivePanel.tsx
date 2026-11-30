@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
+import {collectCompleteArchive,MAX_ARCHIVE_PRINT_ROWS} from '../lib/complete-case-archive.mjs';
 import {CASE_KINDS} from '../lib/event-case-api.mjs';
 import type {StudentItem} from '../lib/bridge';
 
@@ -19,6 +20,20 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  const [kind,setKind]=useState('全部'),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const [page,setPage]=useState(1),[data,setData]=useState<ArchiveResult|null>(null);
  const [busy,setBusy]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0),seq=useRef(0);
+ const [allArchive,setAllArchive]=useState<{items:ArchiveItem[];count:number;pageCount:number}|null>(null);
+ const [allBusy,setAllBusy]=useState(false),[allError,setAllError]=useState('');
+ const allSeq=useRef(0);
+ useEffect(()=>{allSeq.current++;setAllArchive(null);setAllError('');setAllBusy(false)},[kind,from,to,load]);
+ const prepareFull=async()=>{
+  if(allBusy||busy||!data||data.count===0)return;
+  const token=++allSeq.current;
+  setAllBusy(true);setAllArchive(null);setAllError('');
+  try{
+   const result=await collectCompleteArchive(load,{kind,from,to});
+   if(token===allSeq.current)setAllArchive(result);
+  }catch(e){if(token===allSeq.current)setAllError(e instanceof Error?e.message:'完整档案读取失败');}
+  finally{if(token===allSeq.current)setAllBusy(false)}
+ };
  useEffect(()=>{
   const current=++seq.current;setData(null);setError('');setBusy(true);
   withReadDeadline(()=>load({page,pageSize:10,kind,from,to}))
@@ -40,10 +55,15 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
   </div>
   <div className="case-archive-shortcuts">
    <button type="button" className="record-refresh" onClick={()=>{setKind('家校沟通');setPage(1)}}>只看家校沟通结案</button>
-   <button type="button" className="button secondary" disabled={busy||!data||data.items.length===0} onClick={()=>activatePrintArea("print-archive-page")}>打印当前页档案</button>
+   <button type="button" className="button secondary" disabled={busy||!data||data.items.length===0||allBusy} onClick={()=>activatePrintArea("print-archive-page")}>打印当前页档案</button>
+   <button type="button" className="button secondary" disabled={busy||!data||data.count===0||allBusy} onClick={()=>void prepareFull()}>{allBusy?'正在核对全部页面…':'核对并加载全部页（上限'+MAX_ARCHIVE_PRINT_ROWS+'条）'}</button>
+   {allArchive&&<button type="button" className="button" onClick={()=>activatePrintArea("print-archive-all")}>打印已核对的全部 {allArchive.count} 条</button>}
    {data&&<span className="muted">符合条件：{data.count} 条工单</span>}
   </div>
   {busy&&<p className="muted" role="status">正在按条件读取服务器结案记录…</p>}
+  {allBusy&&<p className="muted" role="status">正在跨页读取并逐页核对真实工单数量；全部完成前不会启用整批打印。</p>}
+  {allError&&<p role="alert" className="notice error">{allError}</p>}
+  {allArchive&&<p className="muted" role="status">已核对 {allArchive.pageCount} 页，共 {allArchive.count} 条且无重复。可打印完整筛选结果；筛选条件变化后需要重新核对。</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
   {data&&<div className="closed-case-list">
    {data.items.map(item=><article className="closed-case-item" key={item.id}>
@@ -67,6 +87,15 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
    </table>
    <p>仅供班主任内部核对；归档表是工单摘要，具体处理依据及原始记录需打开工单核实。</p>
   </PrintDocument>}
-  <p className="muted">“打印当前页档案”只打印当前已完整读取的 {data?.items.length??0} 条，不会假装自动打印全部页。结案后如果被班主任退回，该工单会从当前“已结案”列表退出，重新进入处理流程；所有动作仍保留在原工单历史中。</p>
+  {allArchive&&<PrintDocument id="print-archive-all">
+   <h1>{className} · 已结案事件工单完整筛选档案</h1>
+   <p>筛选类别：{kind}　结案范围：{from||'不限'} — {to||'不限'}</p>
+   <p>本次已核对 {allArchive.pageCount} 页，共 {allArchive.count} 条；仅用于班主任内部核对。</p>
+   <table><thead><tr><th>序号</th><th>学生</th><th>类别</th><th>原工单标题</th><th>结案日期</th></tr></thead>
+    <tbody>{allArchive.items.map((item,i)=><tr key={item.id}><td>{i+1}</td><td>{names.get(item.student_id)??'历史学生'}</td><td>{item.kind}</td><td>{item.title}</td><td>{fmt(item.closed_at)}</td></tr>)}</tbody>
+   </table>
+   <p>数据在加载时逐页核对，打印内容为当时的服务器快照；如果有人之后退回或更改工单，仍须重新刷新核对。原处理流水以系统记录为准。</p>
+  </PrintDocument>}
+  <p className="muted">当前页可单独打印。跨页打印会读取全部符合条件的记录，最多 {MAX_ARCHIVE_PRINT_ROWS} 条；超过上限必须缩小筛选范围，绝不静默截断。结案后退回重办的工单会离开“已结案”视图，原处理流水继续保留。</p>
  </section>;
 }
