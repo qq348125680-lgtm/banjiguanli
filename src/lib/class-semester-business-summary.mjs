@@ -30,7 +30,14 @@ export function verifySemesterBusinessCounts(raw,period){
   currentRosterCount:raw.currentRosterCount,recordTotal:total};
 }
 export function semesterBusinessText(summary){
- if(!summary?.counts||!validCount(summary.recordTotal))throw Error('综合班务统计未完成核对');
+ if(!summary?.counts||!validCount(summary.recordTotal)||!validCount(summary.currentRosterCount))
+  throw Error('综合班务统计未完成核对');
+ if(SEMESTER_BUSINESS_KINDS.some(k=>!validCount(summary.counts[k]))||
+    Object.keys(summary.counts).length!==SEMESTER_BUSINESS_KINDS.length)
+  throw Error('六类班务统计不能含缺失或未知分类');
+ const actualTotal=SEMESTER_BUSINESS_KINDS.reduce((sum,k)=>sum+summary.counts[k],0);
+ if(actualTotal!==summary.recordTotal)throw Error('报告正文数量与核对总数不一致');
+ validateRecordDates(summary.startOn,summary.endOn);
  return [
   '六类业务记录（按发生日期统计，当前在读学生）',
   ...SEMESTER_BUSINESS_KINDS.map(k=>k+'：'+summary.counts[k]+' 条'),
