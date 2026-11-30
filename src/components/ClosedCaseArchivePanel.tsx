@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
+import {activatePrintArea} from '../lib/print-scope.mjs';
+import {PrintDocument} from './PrintDocument';
 import {CASE_KINDS} from '../lib/event-case-api.mjs';
 import type {StudentItem} from '../lib/bridge';
 
@@ -38,7 +40,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
   </div>
   <div className="case-archive-shortcuts">
    <button type="button" className="record-refresh" onClick={()=>{setKind('家校沟通');setPage(1)}}>只看家校沟通结案</button>
-   <button type="button" className="button secondary" disabled={busy||!data||data.items.length===0} onClick={()=>window.print()}>打印当前页档案</button>
+   <button type="button" className="button secondary" disabled={busy||!data||data.items.length===0} onClick={()=>activatePrintArea("print-archive-page")}>打印当前页档案</button>
    {data&&<span className="muted">符合条件：{data.count} 条工单</span>}
   </div>
   {busy&&<p className="muted" role="status">正在按条件读取服务器结案记录…</p>}
@@ -56,7 +58,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
    <span>第 {page} / {pages??'—'} 页</span>
    <button type="button" disabled={busy||!data||page>=pages!} onClick={()=>setPage(v=>v+1)}>下一页</button>
   </div>
-  {data&&<div className="print-document archive-print-document" aria-hidden="true">
+  {data&&<PrintDocument id="print-archive-page">
    <h1>{className} · 已结案事件工单档案</h1>
    <p>筛选类别：{kind}　结案起止：{from||'不限'} — {to||'不限'}</p>
    <p>第 {page} 页 · 当前打印 {data.items.length} 条 · 符合条件共 {data.count} 条（仅打印本页）</p>
@@ -64,7 +66,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
     <tbody>{data.items.map((item,i)=><tr key={item.id}><td>{(page-1)*10+i+1}</td><td>{names.get(item.student_id)??'历史学生'}</td><td>{item.kind}</td><td>{item.title}</td><td>{fmt(item.closed_at)}</td></tr>)}</tbody>
    </table>
    <p>仅供班主任内部核对；归档表是工单摘要，具体处理依据及原始记录需打开工单核实。</p>
-  </div>}
+  </PrintDocument>}
   <p className="muted">“打印当前页档案”只打印当前已完整读取的 {data?.items.length??0} 条，不会假装自动打印全部页。结案后如果被班主任退回，该工单会从当前“已结案”列表退出，重新进入处理流程；所有动作仍保留在原工单历史中。</p>
  </section>;
 }
