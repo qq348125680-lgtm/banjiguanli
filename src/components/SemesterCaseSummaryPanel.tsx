@@ -28,7 +28,7 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
   return ()=>{request.current++};
  },[load,period.start,revision]);
  const provenance=value?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['已授权事件工单月度统计','对应处理流水的月度操作统计'],limitations:'仅覆盖事件工单，不包含原始班级考勤等全量业务；结案、退回和催办均按操作次数统计。'}):null;
- const text=value&&provenance?semesterReportText(className,period,value)+'\\n\\n六、数据来源与范围\\n'+provenanceText(provenance):'';
+ const text=value&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
  const copy=async()=>{
   if(!value)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
