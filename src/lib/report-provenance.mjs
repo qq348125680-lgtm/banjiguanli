@@ -19,5 +19,5 @@ export function provenanceText(value){
   '统计范围：'+value.scope,
   '数据来源：'+value.sources.join('、'),
   '口径说明：'+value.limitations
- ].join('\\n');
+ ].join(String.fromCharCode(10));
 }
