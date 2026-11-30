@@ -46,10 +46,10 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
  const download=()=>{
   if(!value)return;
   const href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'}));
-  const a=document.createElement('a');a.href=href;a.download='班主任学期事件总结_'+startMonth+'.txt';a.click();
+  const a=document.createElement('a');a.href=href;a.download='班级学期综合工作总结_'+startMonth+'.txt';a.click();
   URL.revokeObjectURL(href);
  };
- return <section className="panel semester-case-summary" aria-label="班主任学期工作总结">
+ return <section className="panel semester-case-summary" aria-label="班级学期综合工作总结">
   <div className="panel-head"><div><h2>班级学期综合工作总结</h2><p>六类班务精确计数 + 事件工单操作统计 · 学期起始月可调整</p></div><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
   <div className="semester-toolbar">
    <label>学期起始月份 <input type="month" value={startMonth} max={schoolMonth()} onChange={e=>{if(e.target.value&&e.target.value<=schoolMonth())setStartMonth(e.target.value)}}/></label>
@@ -88,7 +88,7 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
     <button type="button" className="button secondary" onClick={()=>activatePrintArea('print-semester-report')}>打印 A4 总结</button>
    </div>
    {note&&<p role="status" className="muted">{note}</p>}
-   <textarea className="weekly-report-text" readOnly rows={12} value={text} aria-label="学期事件工作总结正文" onFocus={e=>e.currentTarget.select()}/>
+   <textarea className="weekly-report-text" readOnly rows={12} value={text} aria-label="学期综合工作总结正文" onFocus={e=>e.currentTarget.select()}/>
    <PrintDocument id="print-semester-report">
     <h1>{className} · 学期综合工作总结</h1>
     <pre>{text}</pre>
