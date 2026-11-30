@@ -8,6 +8,7 @@ import {Message,Button} from './components/Common';
 import {StudentsPanel} from './components/StudentsPanel';
 import {SafePreviewWorkspace} from './components/SafePreviewWorkspace';
 import {StudentDossierPanel} from './components/StudentDossierPanel';
+import {BulkGrowthReportPanel} from './components/BulkGrowthReportPanel';
 import {AuditPanel} from './components/AuditPanel';
 import {ReportsPanel} from './components/ReportsPanel';
 import {ClassRecordsPanel} from './components/ClassRecordsPanel';
@@ -96,6 +97,16 @@ export default function App(){
   const marker=user?.id&&classId?inspectPendingMarker(browserSessionStorage(),'review',{accountId:user.id,classId}):null;
   setUncertainReview(marker?.id&&user?{accountId:user.id,classId,id:marker.id}:null);
  },[classId,user?.id]);
+ const bulkReadPage=useCallback(async(studentId:string,section:'考勤'|'请假'|'违纪'|'积分'|'值日'|'家校沟通',page:number,pageSize:number):Promise<DossierPage>=>{
+  if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking||
+   !students.some(s=>s.id===studentId))throw Error('当前学生档案授权无效');
+  return bridges.reader.dossierPageForOwner(classId,studentId,section,{page,pageSize});
+ },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking,students]);
+ const bulkReadSummary=useCallback(async(studentId:string)=>{
+  if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking||
+   !students.some(s=>s.id===studentId))throw Error('当前学生工单授权无效');
+  return bridges.cases.studentSummary(classId,studentId);
+ },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking,students]);
  const fetchDossierPage=useCallback(async(section:'考勤'|'请假'|'违纪'|'积分'|'值日'|'家校沟通',targetPage:number,targetPageSize:number):Promise<DossierPage>=>{
   if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking||!dossierId)throw new Error('当前无权读取档案');
   return bridges.reader.dossierPageForOwner(classId,dossierId,section,{page:targetPage,pageSize:targetPageSize});
@@ -539,7 +550,8 @@ export default function App(){
  {view==='dashboard'&&<><div className="stats"><div className="metric"><span>学生</span><b>{!rosterLoaded?'—':students.length}</b><small>当前授权班级 · 无法读取不显示为零</small></div><div className="metric"><span>待审核</span><b>{owned?pendingLabel(pendingCount):'—'}</b><small>全班精确计数；失败显示—</small></div><div className="metric"><span>账号身份</span><b className="metric-word">{owned?'班主任':'班干部'}</b><small>来自现有权限</small></div></div><section className="panel"><h2>常用操作</h2><div className="quick-grid"><Button onClick={()=>selectView('students')} secondary>学生查询</Button><Button onClick={()=>selectView('entry')} secondary>考勤提交</Button><Button onClick={()=>selectView('review')} secondary>审核记录</Button><Button onClick={()=>{setLinkedStudentId('');setRecordTab('events');selectView('records')}} secondary>事件中心</Button><Button onClick={()=>{setCaseDraft(null);setCaseStudentId('');setCaseFocusId('');setRecordTab('cases');selectView('records')}} secondary>事件工单</Button><Button onClick={()=>{setLinkedStudentId('');setStudentTab('relations');selectView('students')}} secondary>用户关系</Button></div></section>{!authorizationChecking&&!authorizationBlocked&&isAuthorizedClass&&<><TaskInboxPanel key={`${user.id}:${classId}:inbox`} load={fetchTaskInbox} roster={roster} onOpen={openExactCase}/><CaseDueReminderPanel key={`${user.id}:${classId}:due`} load={fetchDueDigest} roster={roster} onOpen={openExactCase}/><CaseNudgeInboxPanel key={`${user.id}:${classId}:nudges`} load={fetchPendingNudges} onOpen={openExactCase}/>{owned&&<FamilyFollowupPanel key={`${user.id}:${classId}:family-followups`} load={fetchFamilyFollowups} roster={roster} onOpen={openExactCase}/>}</>}</>}
  {view==='students'&&<>
    {owned&&<div className="student-center-tabs" role="group" aria-label="学生中心子模块"><button type="button" aria-pressed={studentTab==='roster'} className={studentTab==='roster'?'active':''} onClick={()=>setStudentTab('roster')}>花名册与档案</button><button type="button" aria-pressed={studentTab==='organization'} className={studentTab==='organization'?'active':''} onClick={()=>setStudentTab('organization')}>座位 · 宿舍 · 班干部</button><button type="button" aria-pressed={studentTab==='relations'} className={studentTab==='relations'?'active':''} onClick={()=>{setLinkedStudentId('');setStudentTab('relations')}}>用户关系</button><button type="button" aria-pressed={studentTab==='guardians'} className={studentTab==='guardians'?'active':''} onClick={()=>{setGuardianFocusStudentId('');setStudentTab('guardians')}}>家庭联系人</button></div>}
-   {(!owned||studentTab==='roster')&&<><StudentsPanel students={students} search={search} onSearch={setSearch} loading={loading} onSelect={owned?setDossierId:undefined} selectedId={dossierId}/>{owned&&dossierId&&<StudentDossierPanel student={students.find(st=>st.id===dossierId)} fetchPage={fetchDossierPage} fetchCaseSummary={fetchDossierCaseSummary} className={classes.find(c=>c.id===classId)?.name??'当前班级'} onOpenCases={openStudentCases} onOpenGuardians={openStudentGuardians} onClose={()=>setDossierId('')}/>}</>}
+   {(!owned||studentTab==='roster')&&<><StudentsPanel students={students} search={search} onSearch={setSearch} loading={loading} onSelect={owned?setDossierId:undefined} selectedId={dossierId}/>{owned&&!loading&&students.length>0&&<BulkGrowthReportPanel key={user.id+':'+classId} students={students} className={classes.find(c=>c.id===classId)?.name??'当前班级'} readPage={bulkReadPage} readSummary={bulkReadSummary}/>}
+   {owned&&dossierId&&<StudentDossierPanel student={students.find(st=>st.id===dossierId)} fetchPage={fetchDossierPage} fetchCaseSummary={fetchDossierCaseSummary} className={classes.find(c=>c.id===classId)?.name??'当前班级'} onOpenCases={openStudentCases} onOpenGuardians={openStudentGuardians} onClose={()=>setDossierId('')}/>}</>}
    {owned&&studentTab==='organization'&&<ClassOrganizationPanel key={`${user.id}:${classId}`} load={fetchClassOrganization}/>}
    {owned&&studentTab==='relations'&&<RelationshipCenterPanel key={`${user.id}:${classId}:relations`} load={fetchRelationships} onStudent={openEventStudent} onEvents={openLinkedEvents} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>}
    {owned&&studentTab==='guardians'&&<GuardianLinksPanel key={`${user.id}:${classId}:guardians:${guardianFocusStudentId}`} api={bridges!.guardians} classId={classId} students={roster} canWrite={canWrite} initialStudentId={guardianFocusStudentId} onStudent={openEventStudent}/>}  
