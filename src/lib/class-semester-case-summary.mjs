@@ -21,7 +21,7 @@ export function semesterPeriod(startMonth,asOf=schoolToday()){
  const activeMonths=months.filter(m=>m<=nowMonth);
  const through=asOf<=scheduledEnd?asOf:scheduledEnd;
  return {start:monthDates(startMonth).start,end:scheduledEnd,
-  through,complete:asOf>=scheduledEnd,months,activeMonths,
+  through,complete:asOf>scheduledEnd,months,activeMonths,
   startMonth,monthsReported:activeMonths.length};
 }
 export function summarizeSemester(period,monthRows){
