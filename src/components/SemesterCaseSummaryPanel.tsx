@@ -6,30 +6,36 @@ import {defaultSemesterStart,semesterPeriod,summarizeSemester,semesterReportText
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
 import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
+import {verifySemesterBusinessCounts,semesterBusinessText,SEMESTER_BUSINESS_KINDS} from '../lib/class-semester-business-summary.mjs';
 
 type Stats=ReturnType<typeof summarizeSemester>;
-type Props={load:(monthStart:string)=>Promise<{metric:string;item:string;amount:number|string}[]>;className:string};
-export function SemesterCaseSummaryPanel({load,className}:Props){
+type BusinessRaw={startOn:string;endOn:string;currentRosterCount:number;counts:Record<string,number>};
+type BusinessSummary=ReturnType<typeof verifySemesterBusinessCounts>;
+type Props={load:(monthStart:string)=>Promise<{metric:string;item:string;amount:number|string}[]>;loadBusiness:(startOn:string,endOn:string)=>Promise<BusinessRaw>;className:string};
+export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
  const [startMonth,setStartMonth]=useState(()=>defaultSemesterStart());
- const [value,setValue]=useState<Stats|null>(null),[busy,setBusy]=useState(true),
+ const [value,setValue]=useState<Stats|null>(null),[business,setBusiness]=useState<BusinessSummary|null>(null),[busy,setBusy]=useState(true),
  [error,setError]=useState(''),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
  const [verifiedOn,setVerifiedOn]=useState('');
  const request=useRef(0);
  const period=useMemo(()=>semesterPeriod(startMonth),[startMonth]);
  useEffect(()=>{
-  const current=++request.current;setBusy(true);setValue(null);setVerifiedOn('');setError('');setNote('');
+  const current=++request.current;setBusy(true);setValue(null);setBusiness(null);setVerifiedOn('');setError('');setNote('');
   withReadDeadline(async()=>{
-   const rows=await Promise.all(period.activeMonths.map(async month=>({
-    month,rows:await load(month+'-01')
-   })));
-   return summarizeSemester(period,rows);
-  }).then(v=>{if(current===request.current){setVerifiedOn(schoolToday());setValue(v)}})
-   .catch(()=>{if(current===request.current)setError('学期内有月份的数据未完整读取，无法生成可靠总结。请刷新再试。')})
+   const [rows,rawBusiness]=await Promise.all([
+    Promise.all(period.activeMonths.map(async month=>({month,rows:await load(month+'-01')}))),
+    loadBusiness(period.start,period.through)
+   ]);
+   return {cases:summarizeSemester(period,rows),business:verifySemesterBusinessCounts(rawBusiness,period)};
+  }).then(result=>{if(current===request.current){
+   setVerifiedOn(schoolToday());setBusiness(result.business);setValue(result.cases);
+  }})
+   .catch(()=>{if(current===request.current)setError('学期内有月份或班务分类数据未完整读取，无法生成可靠的综合总结。请刷新后重试。')})
    .finally(()=>{if(current===request.current)setBusy(false)});
   return ()=>{request.current++};
- },[load,period.start,revision]);
- const provenance=value&&verifiedOn?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['已授权事件工单月度统计','对应处理流水的月度操作统计'],limitations:'仅覆盖事件工单，不包含原始班级考勤等全量业务；结案、退回和催办均按操作次数统计。'}):null;
- const text=value&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
+ },[load,loadBusiness,period.start,period.through,revision]);
+ const provenance=value&&business&&verifiedOn?reportProvenance({type:'semester-cases',generatedOn:verifiedOn,scope:period.start+' 至 '+period.through+'（设定结束 '+period.end+'）',sources:['六类班务业务表的服务端精确计数','已授权事件工单月度统计','工单处理流水操作统计'],limitations:'六类班务统计只覆盖当前在读学生；历史归档学生不纳入。工单和原记录分别计数，同一事项可能重复出现，不计算独立事件总数或完成率。'}):null;
+ const text=value&&business&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、综合班务记录'+String.fromCharCode(10)+semesterBusinessText(business)+String.fromCharCode(10,10)+'七、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
  const copy=async()=>{
   if(!value)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
@@ -44,15 +50,25 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
   URL.revokeObjectURL(href);
  };
  return <section className="panel semester-case-summary" aria-label="班主任学期工作总结">
-  <div className="panel-head"><div><h2>班主任学期事件跟进总结</h2><p>连续六个自然月的真实工单数据 · 学期起始月可调整</p></div><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
+  <div className="panel-head"><div><h2>班级学期综合工作总结</h2><p>六类班务精确计数 + 事件工单操作统计 · 学期起始月可调整</p></div><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
   <div className="semester-toolbar">
    <label>学期起始月份 <input type="month" value={startMonth} max={schoolMonth()} onChange={e=>{if(e.target.value&&e.target.value<=schoolMonth())setStartMonth(e.target.value)}}/></label>
    <span>设定区间 {period.start} 至 {period.end}</span>
   </div>
   <p className="muted">统计截至 {period.through}，已纳入 {period.monthsReported}/6 个月。{period.complete?'设定周期已结束。':'本学期尚未结束，当前数据属于阶段性总结。'} 学期起始月请按学院实际校历调整。</p>
-  {busy&&<p className="muted" role="status">正在逐月核对事件工单与处理流水…</p>}
+  {busy&&<p className="muted" role="status">正在核对六类班务总数、月度工单与处理流水…</p>}
   {error&&<p role="alert" className="notice error">{error}</p>}
-  {value&&<>
+  {value&&business&&<>
+   <div className="semester-month-breakdown">
+    <h3>六类班务记录 · 精确数量</h3>
+    <p className="muted">统计 {business.startOn} 至 {business.endOn} · 当前在读 {business.currentRosterCount} 人；已归档学生历史不包含在内。</p>
+    <div className="archive-print-table-scroll"><table>
+     <thead><tr><th>业务类别</th><th>记录数量</th></tr></thead>
+     <tbody>{SEMESTER_BUSINESS_KINDS.map(kind=><tr key={kind}><td>{kind}</td><td>{business.counts[kind]}</td></tr>)}</tbody>
+     <tfoot><tr><th>六类数量之和</th><th>{business.recordTotal}</th></tr></tfoot>
+    </table></div>
+    <p className="muted">各类别数量之和不等于独立事件数；家校沟通只汇总数量，不导出谈话内容。</p>
+   </div>
    <div className="weekly-metrics">
     <div className="weekly-metric"><strong>{value.totalNew}</strong><span>工单新建</span><small>件</small></div>
     <div className="weekly-metric"><strong>{value.totalClose}</strong><span>结案操作</span><small>次</small></div>
@@ -74,11 +90,11 @@ export function SemesterCaseSummaryPanel({load,className}:Props){
    {note&&<p role="status" className="muted">{note}</p>}
    <textarea className="weekly-report-text" readOnly rows={12} value={text} aria-label="学期事件工作总结正文" onFocus={e=>e.currentTarget.select()}/>
    <PrintDocument id="print-semester-report">
-    <h1>{className} · 学期事件跟进工作总结</h1>
+    <h1>{className} · 学期综合工作总结</h1>
     <pre>{text}</pre>
-    <p>系统依据设定周期内已授权工单与处理流水生成，请核对实际校历及完整班务台账后归档。</p>
+    <p>系统依据六类班务精确计数、工单及处理流水生成。请核对学校实际校历和已归档学生台账后归档。</p>
    </PrintDocument>
-   <p className="muted">仅统计当前工单系统中的已登记事项，不把事件次数当成学生成绩或品行判断，也不包含全部原始考勤记录。</p>
+   <p className="muted">六类业务只统计当前在读学生的记录数量，不含已归档学生；工单操作次数不能当作学生成绩或品行判断，也不代表完整的毕业学期历史台账。</p>
   </>}
  </section>;
 }
