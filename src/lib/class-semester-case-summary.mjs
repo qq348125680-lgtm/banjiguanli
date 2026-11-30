@@ -1,7 +1,8 @@
 /** Adjustable six-month school period from six verified monthly aggregates. */
 import {schoolToday} from './case-deadline-model.mjs';
 import {schoolMonth,monthDates,shiftMonth} from './class-monthly-case-report.mjs';
-import {verifyMonthlyRows,WEEKLY_ACTIONS} from './class-weekly-case-report.mjs';
+import {WEEKLY_ACTIONS} from './class-weekly-case-report.mjs';
+import {verifyMonthlyRows} from './class-monthly-case-report.mjs';
 import {CASE_KINDS} from './event-case-api.mjs';
 
 export function defaultSemesterStart(now=schoolMonth()){
