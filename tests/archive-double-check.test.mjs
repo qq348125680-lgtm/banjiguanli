@@ -7,7 +7,7 @@ function loader(records,{alterDuringCheck=false,failSecondPass=false}={}){
  let calls=0;
  return async ({page,pageSize})=>{
   calls++;
-  if(failSecondPass&&calls===3)throw Error('network');
+  if(failSecondPass&&calls===2)throw Error('network');
   const list=alterDuringCheck&&calls>2?records.map((r,i)=>i===0?{...r,title:'已被修改'}:r):records;
   return {page,pageSize,count:list.length,items:list.slice((page-1)*pageSize,page*pageSize)};
  };
