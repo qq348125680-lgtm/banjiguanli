@@ -674,7 +674,7 @@
  body > #root{display:none!important}
  body > .print-document:not(.print-active){display:none!important;visibility:hidden!important}
  body > .print-document.print-active,body > .print-document.print-active *{
-  display:initial;visibility:visible!important
+  visibility:visible!important
  }
  body > .print-document.print-active{
   display:block!important;position:static!important;left:auto!important;top:auto!important;
@@ -685,4 +685,46 @@
  body > .print-document.print-active tbody{display:table-row-group!important}
  body > .print-document.print-active tr{display:table-row!important;break-inside:avoid}
  body > .print-document.print-active td,body > .print-document.print-active th{display:table-cell!important}
+}
+
+/* Student growth summaries and six-month class reports: readable on desktop
+ * and touch-friendly on phones; print-only content never appears on screen.
+ */
+.student-growth-report{border:1px solid #dde7f7;border-radius:12px;background:#f9fbff;padding:15px;margin:14px 0}
+.student-growth-report-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.student-growth-report-head>div strong{font-size:14px;color:#526990}
+.student-growth-report-head .muted{font-size:12px;margin:5px 0}
+.student-growth-report-head>button{min-height:44px}
+.student-growth-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.student-growth-summary>div{display:flex;flex-direction:column;align-items:center;gap:7px;border:1px solid #dfebf6;background:#fff;border-radius:10px;padding:13px 6px}
+.student-growth-summary b{font-size:23px;color:#526eaa}
+.student-growth-summary span{font-size:11px;color:#6e7f9d;text-align:center}
+.student-growth-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.student-growth-counts>div{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:9px 10px;background:#fff;border:1px solid #e4eaf3;border-radius:8px}
+.student-growth-counts span,.student-growth-counts strong{font-size:12px;color:#5b7093}
+.student-growth-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.student-growth-actions button{min-height:44px}
+.student-growth-report>.weekly-report-text{width:100%;min-height:240px}
+.semester-case-summary{min-width:0}
+.semester-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:14px 0;padding:13px;border:1px solid #e2e9f5;background:#f8faff;border-radius:10px}
+.semester-toolbar label{display:flex;flex-direction:column;gap:7px;min-width:150px;font-size:12px;font-weight:650;color:#597299}
+.semester-toolbar input{min-height:44px}
+.semester-toolbar span{font-size:12px;color:#61769a}
+.semester-month-breakdown{border:1px solid #e3e9f5;border-radius:10px;padding:13px;margin:14px 0}
+.semester-month-breakdown h3{font-size:13px;color:#536a90;margin:2px 0 12px}
+.archive-print-table-scroll{overflow-x:auto;max-width:100%}
+.semester-month-breakdown table{width:100%;border-collapse:collapse;font-size:12px}
+.semester-month-breakdown th,.semester-month-breakdown td{padding:9px 7px;border-bottom:1px solid #e9eff7;color:#5b7092;text-align:left}
+.semester-month-breakdown th{background:#f6f8fd;font-weight:650}
+@media(max-width:700px){
+ .student-growth-report{padding:11px}
+ .student-growth-report-head{display:flex;flex-direction:column;align-items:stretch}
+ .student-growth-report-head>button{width:100%;min-height:46px}
+ .student-growth-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .student-growth-actions{display:grid;grid-template-columns:1fr}
+ .student-growth-actions button{min-height:46px}
+ .semester-toolbar{display:grid;grid-template-columns:1fr}
+ .semester-case-summary .panel-head{display:flex;flex-direction:column;align-items:stretch}
+ .semester-case-summary .panel-head>button{min-height:46px}
+ .semester-month-breakdown{padding:9px}
 }
