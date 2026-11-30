@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
+import {activatePrintArea} from '../lib/print-scope.mjs';
+import {PrintDocument} from './PrintDocument';
 import {CASE_KINDS} from '../lib/event-case-api.mjs';
 import {WEEKLY_ACTIONS} from '../lib/class-weekly-case-report.mjs';
 import {schoolMonth,monthDates,shiftMonth,verifyMonthlyRows,buildMonthlyReportText} from '../lib/class-monthly-case-report.mjs';
@@ -60,13 +62,13 @@ export function MonthlyCaseReportPanel({load,className}:Props){
    <div className="monthly-report-actions">
     <button type="button" className="button secondary" onClick={()=>void copy()}>复制月报</button>
     <button type="button" className="button secondary" onClick={download}>下载 TXT</button>
-    <button type="button" className="button secondary" onClick={()=>window.print()}>打印月报</button>
+    <button type="button" className="button secondary" onClick={()=>activatePrintArea("print-monthly-case")}>打印月报</button>
    </div>
    {copyStatus&&<p role="status" className="muted">{copyStatus}</p>}
    <label className="weekly-report-text-label">月报正文（仅工单汇总）
     <textarea className="weekly-report-text" rows={14} readOnly value={report} onFocus={e=>e.currentTarget.select()}/>
    </label>
-   <div className="print-document monthly-print-document" aria-hidden="true"><h1>{className} · 班主任月报</h1><pre>{report}</pre><p>工单与处理操作汇总，打印前请班主任核对相关业务台账。</p></div>
+   <PrintDocument id="print-monthly-case"><h1>{className} · 班主任月报</h1><pre>{report}</pre><p>工单与处理操作汇总，打印前请班主任核对相关业务台账。</p></PrintDocument>
    <p className="muted">本月结案统计为流水操作次数，不是独立学生的结案人数；不含家长电话及谈话正文，也不代表原有六类业务台账的全部数量。</p>
   </>}
  </section>;
