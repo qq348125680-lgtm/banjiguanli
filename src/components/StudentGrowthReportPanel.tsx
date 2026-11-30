@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import type {StudentItem,DossierPage} from '../lib/bridge';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {schoolToday} from '../lib/case-deadline-model.mjs';
+import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 import {verifyGrowthSnapshot,growthReportText,GROWTH_CATEGORIES,GROWTH_CASE_STATUSES} from '../lib/student-growth-report.mjs';
 import {activatePrintArea} from '../lib/print-scope.mjs';
 import {PrintDocument} from './PrintDocument';
@@ -37,7 +38,8 @@ export function StudentGrowthReportPanel({student,className,fetchPage,fetchCaseS
    setError('六类记录或工单统计中有尚未完成的查询，已停止生成，请重新尝试。');
   }finally{setBusy(false)}
  };
- const report=snapshot?growthReportText(className,snapshot,onDate):'';
+ const provenance=snapshot?reportProvenance({type:'student-growth',scope:`${className} · ${snapshot.name} · 六类业务历史记录及全部工单状态（截至生成时）`,generatedOn:onDate,sources:['授权学生业务记录精确计数','事件工单状态精确计数'],limitations:'历史累计数量，不限于本学期；非独立事件数、成绩或品行评价。'}):null;
+ const report=snapshot&&provenance?growthReportText(className,snapshot,onDate)+'\n\n四、数据来源与范围\n'+provenanceText(provenance):'';
  const copy=async()=>{
   if(!snapshot)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
@@ -78,6 +80,7 @@ export function StudentGrowthReportPanel({student,className,fetchPage,fetchCaseS
     <table><thead><tr><th>工单状态</th><th>件数</th></tr></thead>
      <tbody>{GROWTH_CASE_STATUSES.map(st=><tr key={st}><td>{st}</td><td>{snapshot.cases[st]}</td></tr>)}</tbody></table>
     <p>工单合计：{snapshot.caseTotal} 件。工单可能跟进上面已有记录，不能简单相加。</p>
+    <h2>数据来源与统计范围</h2><pre>{provenance?provenanceText(provenance):''}</pre>
     <p>本报告由系统已授权业务记录自动生成，不涉及成绩或品行评分。建议结合原始材料核查，纸质件仅用于校内授权工作。</p>
    </PrintDocument>
   </>}
