@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SEMESTER_BUSINESS_KINDS,verifySemesterBusinessCounts,semesterBusinessText} from '../src/lib/class-semester-business-summary.mjs';
+import {SEMESTER_BUSINESS_KINDS,verifySemesterBusinessCounts,semesterBusinessText,semesterScopeKey} from '../src/lib/class-semester-business-summary.mjs';
 const period={start:'2026-08-01',through:'2026-11-30'};
 const counts=Object.fromEntries(SEMESTER_BUSINESS_KINDS.map((k,i)=>[k,i+1]));
 const valid={startOn:period.start,endOn:period.through,currentRosterCount:34,counts};
@@ -40,4 +40,11 @@ test('report rendering rejects unchecked totals and incomplete category objects'
  assert.throws(()=>semesterBusinessText({...verified,recordTotal:999}),/不一致/);
  const missing={...verified.counts};delete missing['考勤'];
  assert.throws(()=>semesterBusinessText({...verified,counts:missing}),/缺失/);
+});
+
+test('switching semester selection invalidates the previously verified export key',()=>{
+ const first=semesterScopeKey(period);
+ assert.equal(first,'2026-08-01|2026-11-30');
+ assert.notEqual(first,semesterScopeKey({start:'2026-09-01',through:'2026-11-30'}));
+ assert.throws(()=>semesterScopeKey({start:'2026-11-30',through:'2026-08-01'}),/日期范围/);
 });
