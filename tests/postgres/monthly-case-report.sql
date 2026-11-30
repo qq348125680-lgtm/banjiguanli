@@ -39,7 +39,7 @@ begin
   perform * from public.v7_monthly_case_report('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',first_day+1);
   raise exception 'non-first-day monthly start allowed';
  exception when invalid_parameter_value then null;end;
- if exists(select 1 from public.v7_monthly_case_report('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',(first_day-1)::date - (extract(day from first_day-1)::int-1)))
+ if exists(select 1 from public.v7_monthly_case_report('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',date_trunc('month',first_day-interval '1 month')::date))
  then raise exception 'empty synthetic previous month produced invented monthly events';end if;
 end$$;
 commit;
