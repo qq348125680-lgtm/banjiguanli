@@ -14,7 +14,7 @@ test('student report uses all six exact business types and four exact case statu
  assert.equal(result.cases['已结案'],4);
  assert.equal(result.counts['家校沟通'],6);
  const output=growthReportText('多媒体制作班',result,'2026-11-30');
- for(const phrase of ['学生甲','20260001','六类记录合计：21 条','工单合计：10 件','不能将工单数量与原业务记录数量相加','不包含家庭谈话正文'])assert.ok(output.includes(phrase),phrase);
+ for(const phrase of ['学生甲','20260001','六类记录合计：21 条','工单合计：10 件','禁止将工单数量与原业务记录数量相加','不包含家庭谈话正文'])assert.ok(output.includes(phrase),phrase);
  assert.doesNotMatch(output,/13800000001|联系电话：|家长手机号/);
 });
 test('student report fails closed if one category is missing, duplicated, or unverified',()=>{
