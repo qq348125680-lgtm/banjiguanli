@@ -2,6 +2,7 @@ import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {StudentItem,DossierPage} from '../lib/bridge';
 import {Button} from './Common';
+import {StudentGrowthReportPanel} from './StudentGrowthReportPanel';
 
 const SECTIONS=['考勤','请假','违纪','积分','值日','家校沟通'] as const;
 type SectionName=typeof SECTIONS[number];
@@ -36,7 +37,7 @@ function DossierSection({name,studentId,fetchPage,onCount}:{name:SectionName;stu
    <span>{page} / {pages??'?'}</span><button type="button" disabled={loading||Boolean(error)||!result||Boolean(pages&&page>=pages)||(!pages&&result.items.length<pageSize)} onClick={()=>setPage(p=>p+1)}>下一页</button></div>
  </article>;
 }
-export function StudentDossierPanel({student,fetchPage,fetchCaseSummary,onClose,onOpenCases,onOpenGuardians}:{student?:StudentItem;fetchPage:FetchPage;fetchCaseSummary?:FetchCaseSummary;onClose:()=>void;onOpenCases?:(studentId:string)=>void;onOpenGuardians?:(studentId:string)=>void}){
+export function StudentDossierPanel({student,fetchPage,fetchCaseSummary,className,onClose,onOpenCases,onOpenGuardians}:{student?:StudentItem;fetchPage:FetchPage;fetchCaseSummary?:FetchCaseSummary;className:string;onClose:()=>void;onOpenCases?:(studentId:string)=>void;onOpenGuardians?:(studentId:string)=>void}){
  const [counts,setCounts]=useState<Record<string,number|null>>({});
  const [caseMetrics,setCaseMetrics]=useState<CaseSummary|null>(null);
  const [caseMetricsError,setCaseMetricsError]=useState(false);
@@ -64,6 +65,7 @@ export function StudentDossierPanel({student,fetchPage,fetchCaseSummary,onClose,
      :<p className="muted">正在核对这名学生的完整事件工单数量…</p>}
     <p className="muted">工单与上方六类原始业务记录分开统计，不能将两者相加当作独立事件总数。</p>
   </div>}
+  {student&&fetchCaseSummary&&<StudentGrowthReportPanel key={student.id} student={student} className={className} fetchPage={fetchPage} fetchCaseSummary={fetchCaseSummary}/>}
   {student&&<div className="dossier-grid">{SECTIONS.map(name=><DossierSection key={`${student.id}:${name}`} name={name} studentId={student.id} fetchPage={fetchPage} onCount={captureCount}/>)}</div>}
  </section>;
 }
