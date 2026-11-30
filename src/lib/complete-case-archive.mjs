@@ -12,6 +12,11 @@ export function assertArchivePage(reply,{page,pageSize,expectedCount=null}){
  if(reply.items.length!==expected)throw Error('档案页数据不完整，不能打印部分结果');
  return reply;
 }
+function pageFingerprint(reply){
+ return JSON.stringify(reply.items.map(row=>[
+  row.id,row.class_id,row.student_id,row.kind,row.title,row.status,row.created_at,row.closed_at
+ ]));
+}
 export async function collectCompleteArchive(load,filters,{maxRows=MAX_ARCHIVE_PRINT_ROWS,pageSize=20,parallel=3}={}){
  if(typeof load!=='function'||!Number.isSafeInteger(maxRows)||maxRows<1||
     ![5,10,20].includes(pageSize)||!Number.isSafeInteger(parallel)||parallel<1||parallel>4)
@@ -28,10 +33,22 @@ export async function collectCompleteArchive(load,filters,{maxRows=MAX_ARCHIVE_P
    assertArchivePage(await load({...filters,page,pageSize}),{page,pageSize,expectedCount:count})));
   results.push(...next);
  }
+ // A second independent pass detects concurrent changes even when the count
+ // stays constant. This is not a database transaction or an immutable snapshot.
+ for(let start=1;start<=pages;start+=parallel){
+  const requested=Array.from({length:Math.min(parallel,pages-start+1)},(_,offset)=>start+offset);
+  const checks=await Promise.all(requested.map(async page=>
+   assertArchivePage(await load({...filters,page,pageSize}),{page,pageSize,expectedCount:count})));
+  for(let offset=0;offset<checks.length;offset++){
+   const index=requested[offset]-1;
+   if(pageFingerprint(checks[offset])!==pageFingerprint(results[index]))
+    throw Error('核对期间档案内容或顺序发生变化，请刷新后重新生成');
+  }
+ }
  const all=results.flatMap(p=>p.items);
  const seen=new Set();
  for(const row of all){
-  if(!row||typeof row.id!=='string'||seen.has(row.id)||row.status!=='已结案'||!row.closed_at)
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.status!=='已结案'||!row.closed_at)
    throw Error('档案打印包含重复或不符合结案条件的工单');
   seen.add(row.id);
  }
