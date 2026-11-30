@@ -61,9 +61,9 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
    {data&&<span className="muted">符合条件：{data.count} 条工单</span>}
   </div>
   {busy&&<p className="muted" role="status">正在按条件读取服务器结案记录…</p>}
-  {allBusy&&<p className="muted" role="status">正在跨页读取并逐页核对真实工单数量；全部完成前不会启用整批打印。</p>}
+  {allBusy&&<p className="muted" role="status">正在两轮读取全部筛选页，核对记录数量、顺序与关键内容；完成前不会启用整批打印。</p>}
   {allError&&<p role="alert" className="notice error">{allError}</p>}
-  {allArchive&&<p className="muted" role="status">已核对 {allArchive.pageCount} 页，共 {allArchive.count} 条且无重复。可打印完整筛选结果；筛选条件变化后需要重新核对。</p>}
+  {allArchive&&<p className="muted" role="status">已对 {allArchive.pageCount} 页进行两轮核对，共 {allArchive.count} 条且无重复。可打印本次核对结果；筛选条件变化后需要重新核对。</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
   {data&&<div className="closed-case-list">
    {data.items.map(item=><article className="closed-case-item" key={item.id}>
@@ -94,8 +94,8 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
    <table><thead><tr><th>序号</th><th>学生</th><th>类别</th><th>原工单标题</th><th>结案日期</th></tr></thead>
     <tbody>{allArchive.items.map((item,i)=><tr key={item.id}><td>{i+1}</td><td>{names.get(item.student_id)??'历史学生'}</td><td>{item.kind}</td><td>{item.title}</td><td>{fmt(item.closed_at)}</td></tr>)}</tbody>
    </table>
-   <p>数据在加载时逐页核对，打印内容为当时的服务器快照；如果有人之后退回或更改工单，仍须重新刷新核对。原处理流水以系统记录为准。</p>
+   <p>生成前对所有页面进行了两轮一致性核对；这不是数据库事务快照。打印前若有其他人更改工单，仍可能出现新变化，须重新核对。原处理流水以系统记录为准。</p>
   </PrintDocument>}
-  <p className="muted">当前页可单独打印。跨页打印会读取全部符合条件的记录，最多 {MAX_ARCHIVE_PRINT_ROWS} 条；超过上限必须缩小筛选范围，绝不静默截断。结案后退回重办的工单会离开“已结案”视图，原处理流水继续保留。</p>
+  <p className="muted">当前页可单独打印。跨页打印会对全部筛选记录进行两轮读取与核对，最多 {MAX_ARCHIVE_PRINT_ROWS} 条；超过上限必须缩小筛选范围，绝不静默截断。结案后退回重办的工单会离开“已结案”视图，原处理流水继续保留。</p>
  </section>;
 }
