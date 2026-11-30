@@ -7,6 +7,12 @@ function validCount(count){
  return Number.isSafeInteger(count)&&count>=0;
 }
 
+/** Locks an already generated report to exactly its selected date range. */
+export function semesterScopeKey(period){
+ if(!period?.start||!period?.through)throw Error('学期范围缺失');
+ validateRecordDates(period.start,period.through);
+ return period.start+'|'+period.through;
+}
 /** The backend restricts queries to current, non-archived students only. */
 export function verifySemesterBusinessCounts(raw,period){
  if(!period||typeof period.start!=='string'||typeof period.through!=='string')throw Error('学期统计范围缺失');
