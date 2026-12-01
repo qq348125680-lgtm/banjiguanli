@@ -8,12 +8,13 @@ import {PrintDocument} from './PrintDocument';
 import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 import {verifySemesterBusinessCounts,semesterBusinessText,SEMESTER_BUSINESS_KINDS,semesterScopeKey} from '../lib/class-semester-business-summary.mjs';
 import {composeSemesterReport,semesterTrend,SEMESTER_NOTE_FIELDS} from '../lib/semester-report-editor.mjs';
+import {makeSemesterDraft,restoreSemesterDraft,MAX_SEMESTER_DRAFT_BYTES} from '../lib/semester-note-draft.mjs';
 
 type Stats=ReturnType<typeof summarizeSemester>;
 type BusinessRaw={startOn:string;endOn:string;currentRosterCount:number;counts:Record<string,number>};
 type BusinessSummary=ReturnType<typeof verifySemesterBusinessCounts>;
-type Props={load:(monthStart:string)=>Promise<{metric:string;item:string;amount:number|string}[]>;loadBusiness:(startOn:string,endOn:string)=>Promise<BusinessRaw>;className:string};
-export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
+type Props={load:(monthStart:string)=>Promise<{metric:string;item:string;amount:number|string}[]>;loadBusiness:(startOn:string,endOn:string)=>Promise<BusinessRaw>;className:string;classId:string};
+export function SemesterCaseSummaryPanel({load,loadBusiness,className,classId}:Props){
  const [startMonth,setStartMonth]=useState(()=>defaultSemesterStart());
  const [value,setValue]=useState<Stats|null>(null),[business,setBusiness]=useState<BusinessSummary|null>(null),[busy,setBusy]=useState(true),
  [error,setError]=useState(''),[note,setNote]=useState(''),[revision,setRevision]=useState(0);
@@ -21,6 +22,8 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
  const [verifiedPeriodKey,setVerifiedPeriodKey]=useState('');
  const [teacherNotes,setTeacherNotes]=useState<Record<string,string>>({});
  const request=useRef(0);
+ const draftScope=useRef({classId,startMonth});
+ draftScope.current={classId,startMonth};
  const period=useMemo(()=>semesterPeriod(startMonth),[startMonth]);
  useEffect(()=>{
   const current=++request.current;setBusy(true);setValue(null);setBusiness(null);setVerifiedOn('');setVerifiedPeriodKey('');setError('');setNote('');
@@ -42,6 +45,29 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
  const verifiedText=ready&&value&&business&&provenance?semesterReportText(className,period,value)+String.fromCharCode(10,10)+'六、综合班务记录'+String.fromCharCode(10)+semesterBusinessText(business)+String.fromCharCode(10,10)+'七、数据来源与范围'+String.fromCharCode(10)+provenanceText(provenance):'';
  const text=verifiedText?composeSemesterReport(verifiedText,teacherNotes):'';
  const trend=useMemo(()=>value?semesterTrend(value.monthly):[],[value]);
+ const saveDraft=()=>{
+  try{
+   const raw=makeSemesterDraft(teacherNotes,{classId,startMonth},schoolToday());
+   const url=URL.createObjectURL(new Blob([raw],{type:'application/json;charset=utf-8'}));
+   const anchor=document.createElement('a');anchor.href=url;anchor.download='班主任手工总结草稿_'+startMonth+'.json';
+   document.body.appendChild(anchor);anchor.click();anchor.remove();
+   window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setNote('手工草稿已触发本地下载；文件只保存人工填写内容，不包含数据库记录。请妥善保管。');
+  }catch(e){setNote(e instanceof Error?e.message:'草稿导出失败')}
+ };
+ const importDraft=async(file:File)=>{
+  const scope={classId,startMonth};
+  if(file.size>MAX_SEMESTER_DRAFT_BYTES){setNote('草稿文件超过大小限制，未导入。');return}
+  try{
+   const raw=await file.text();
+   const recovered=restoreSemesterDraft(raw,scope);
+   if(draftScope.current.classId!==scope.classId||draftScope.current.startMonth!==scope.startMonth){
+    setNote('班级或学期已切换，取消旧草稿恢复。');return;
+   }
+   setTeacherNotes(recovered);
+   setNote('已从本地文件恢复本班本学期的手工总结；系统统计数字没有被修改。');
+  }catch(e){setNote('恢复失败：'+(e instanceof Error?e.message:'文件无法读取')+'。原草稿未被替换。')}
+ };
  const copy=async()=>{
   if(!ready||!text)return;
   try{if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
@@ -104,8 +130,14 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
    </div>
    <div className="semester-notes-editor" aria-label="班主任手工补充内容">
     <div className="semester-notes-heading">
-     <div><h3>班主任工作总结 · 手工补充</h3><p className="muted">以下内容由班主任亲自填写，并与自动统计明确区分。不会保存在数据库；切换学期或离开页面后可能丢失，请及时复制或导出。</p></div>
-     <button type="button" className="record-refresh" onClick={()=>setTeacherNotes({})}>清空手工补充</button>
+     <div><h3>班主任工作总结 · 手工补充</h3><p className="muted">以下内容由班主任亲自填写，与自动统计明确区分。不会保存在数据库；可主动下载 JSON 草稿，下次在同一班级、同一起始月份恢复。</p></div>
+     <div className="semester-draft-controls">
+      <button type="button" className="record-refresh" onClick={saveDraft}>下载手工草稿</button>
+      <label className="semester-draft-import">恢复草稿 JSON
+       <input type="file" accept=".json,application/json" aria-label="选择本班本学期的手工总结草稿" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void importDraft(file)}}/>
+      </label>
+      <button type="button" className="record-refresh" onClick={()=>{setTeacherNotes({});setNote('手工补充已清空；如需恢复，请重新导入下载过的草稿。')}}>清空手工补充</button>
+     </div>
     </div>
     <div className="semester-notes-grid">
      {SEMESTER_NOTE_FIELDS.map(field=><label key={field.key}>
@@ -126,7 +158,13 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className}:Props){
    <textarea className="weekly-report-text" readOnly rows={12} value={text} aria-label="学期综合工作总结正文" onFocus={e=>e.currentTarget.select()}/>
    <PrintDocument id="print-semester-report">
     <h1>{className} · 学期综合工作总结</h1>
-    <pre>{text}</pre>
+    <div className="semester-print-body">
+     {text.split(String.fromCharCode(10)).map((line,i)=>{
+      if(!line.trim())return <div className="semester-print-gap" key={i} aria-hidden="true"/>;
+      if(/^[一二三四五六七八九十]+、/.test(line))return <h2 key={i}>{line}</h2>;
+      return <p key={i}>{line}</p>;
+     })}
+    </div>
     <p>系统依据六类班务精确计数、工单及处理流水生成。请核对学校实际校历和已归档学生台账后归档。</p>
    </PrintDocument>
    <p className="muted">六类业务只统计当前在读学生的记录数量，不含已归档学生；工单操作次数不能当作学生成绩或品行判断，也不代表完整的毕业学期历史台账。</p>
