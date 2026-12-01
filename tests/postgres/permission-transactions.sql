@@ -206,7 +206,7 @@ commit;
 begin;
 set local role authenticated;
 set local request.jwt.claim.sub='33333333-3333-4333-8333-333333333333';
-do $
+do $v7check$
 begin
  begin
   insert into public.cadre_submissions(class_id,student_id,submitted_by,entry_type,occurred_on,details,status)
@@ -218,13 +218,13 @@ begin
  exception when unique_violation then
   if position('已有正式考勤' in SQLERRM)=0 then raise;end if;
  end;
-end$;
+end$v7check$;
 commit;
 
 begin;
 set local role authenticated;
 set local request.jwt.claim.sub='66666666-6666-4666-8666-666666666666';
-do $
+do $v7check$
 begin
  begin
   insert into public.cadre_submissions(class_id,student_id,submitted_by,entry_type,occurred_on,details,status)
@@ -236,9 +236,9 @@ begin
  exception when unique_violation then
   if position('已有正式考勤' in SQLERRM)=0 then raise;end if;
  end;
-end$;
+end$v7check$;
 commit;
-do $
+do $v7check$
 declare n int;
 begin
  select count(*) into n from public.cadre_submissions
@@ -249,7 +249,7 @@ begin
   where student_id='aaaaaaaa-0000-4000-8000-000000000001'
     and occurred_on='2026-11-28' and entry_type='请假';
  if n<>2 then raise exception 'same-date leave requests were incorrectly blocked';end if;
-end$;
+end$v7check$;
 
 -- Final verification: prior failures rolled back; just one posted attendance so far.
 do $$
