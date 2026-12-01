@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures} from '../src/lib/staging-access-assertions.mjs';
+import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures,assertDisabledDelegationFixture} from '../src/lib/staging-access-assertions.mjs';
 const classA='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const cadre='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const foreign='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -60,4 +60,20 @@ test('cross-class negative counts require nonempty synthetic fixtures in EACH ca
   assert.throws(()=>assertPositiveBusinessFixtures({counts:bad},'B 班',kinds),/必须至少有一条/);
  }
  assert.throws(()=>assertPositiveBusinessFixtures({counts:{}},'B 班',kinds),/必须至少有一条/);
+});
+
+test('revoked cadre must have exactly one real disabled A-class assignment, not an empty fixture',()=>{
+ const classId=classA,actor=cadre;
+ const row={id:'delegation-1',class_id:classId,user_id:actor,enabled:false};
+ assert.equal(assertDisabledDelegationFixture({data:[row],error:null},classId,actor),true);
+ for(const result of [
+  {data:[],error:null},
+  {data:[row,row],error:null},
+  {data:[{...row,enabled:true}],error:null},
+  {data:[{...row,class_id:foreign}],error:null},
+  {data:[{...row,user_id:foreign}],error:null},
+  {data:[{...row,id:null}],error:null},
+  {data:null,error:{code:'42501'}},
+  {data:null,error:{code:'503'}}
+ ])assert.throws(()=>assertDisabledDelegationFixture(result,classId,actor),/停用|enabled=false/);
 });
