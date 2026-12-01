@@ -23,7 +23,7 @@ function harness({existing=[],readError=null,rosterError=null}={}){
    },
    insert(payload){
     calls.push(['insert',table,payload]);
-    return {select:()=>({single:async()=>({data:{id:'new'},error:null})})};
+    return {select:()=>({single:async()=>({data:{id:'44444444-4444-4444-8444-444444444444',class_id:classId,student_id:studentId,status:'待审核'},error:null})})};
    }
   })
  };
@@ -44,14 +44,14 @@ test('Alpha47 existing own attendance request survives UI reload and blocks repe
 test('Alpha47 no existing request allows exactly one real INSERT after roster and history read',async()=>{
  const o=harness();
  const result=await o.api.submit(form);
- assert.equal(result.id,'new');
+ assert.equal(result.id,'44444444-4444-4444-8444-444444444444');
  assert.deepEqual(o.calls.map(x=>x[0]),['roster','read','insert']);
  assert.equal(o.calls[2][2].status,'待审核');
 });
 test('Alpha47 clearly rejected attendance may be corrected and resubmitted',async()=>{
  const o=harness({existing:[{id:'old',student_id:studentId,occurred_on:date,entry_type:'考勤',status:'已驳回'}]});
  const reply=await o.api.submit(form);
- assert.equal(reply.id,'new');
+ assert.equal(reply.id,'44444444-4444-4444-8444-444444444444');
  assert.deepEqual(o.calls.map(x=>x[0]),['roster','read','insert']);
 });
 test('Alpha47 approved attendance cannot be re-submitted even after reload',async()=>{
