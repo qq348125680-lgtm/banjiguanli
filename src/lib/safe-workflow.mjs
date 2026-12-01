@@ -1,5 +1,6 @@
 import {assertUuid} from './supabase-readonly-adapter.mjs';
 import {assertSubmittedAttendance,assertReviewedAttendance} from './attendance-server-receipt.mjs';
+import {assertReviewIdentity,assertApprovedAttendancePosted} from './attendance-review-reconciliation.mjs';
 export const allowedAttendance = Object.freeze(['出勤','迟到','缺勤','事假','病假']);
 export function createSafeWorkflow(client) {
   if(!client?.auth?.getUser || typeof client.from!=='function' || typeof client.rpc!=='function') throw Error('需要 Supabase 客户端');
@@ -56,13 +57,24 @@ export function createSafeWorkflow(client) {
   }
   async function verifyReview({classId,submissionId}){
     await user();assertUuid(classId);assertUuid(submissionId);
-    // RLS gives only the current class owner access to the review row.
+    // The actual owner-scoped RLS policy must protect BOTH server reads.
     const {data,error}=await client.from('cadre_submissions')
-      .select('id,class_id,status,reviewed_at,reviewed_by')
+      .select('id,class_id,student_id,occurred_on,entry_type,details,status,reviewed_at,reviewed_by')
       .eq('class_id',classId).eq('id',submissionId).maybeSingle();
     if(error)throw error;
-    if(!data||data.class_id!==classId||data.id!==submissionId)throw Error('无法核实该申请，请保持当前操作锁定');
-    return data;
+    const row=assertReviewIdentity(data,{classId,submissionId});
+    if(row.status==='已通过'){
+      // A review row alone cannot prove that a corresponding official
+      // attendance entry exists. The DB remains the source of truth.
+      const {data:attendance,error:attendanceError}=await client.from('attendance')
+        .select('student_id,on_date,status')
+        .eq('student_id',row.student_id).eq('on_date',row.occurred_on).maybeSingle();
+      if(attendanceError)throw attendanceError;
+      return assertApprovedAttendancePosted(row,attendance);
+    }
+    // A rejected application can coexist with an older independent attendance
+    // record; do not infer or assert its absence from this review response.
+    return row;
   }
   return Object.freeze({roster,submit,verifySubmission,review,verifyReview});
 }
