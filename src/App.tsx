@@ -405,8 +405,15 @@ export default function App(){
   setBusyId('submit');setProblem('');setFeedback('');
   try{
    await withUncertainWriteDeadline(()=>bridges.writer.submit({classId:submittedClass,studentId:submittedStudent,entryType:'考勤',date:submittedDay,status:attendance,note}));
-   finishKnownWrite(browserSessionStorage(),'submit',intentScope,submittedStudent);
+   const markerCleared=finishKnownWrite(browserSessionStorage(),'submit',intentScope,submittedStudent);
    setRecoveryRevision(v=>v+1);
+   if(!markerCleared){
+    if(scopeRef.current===operationScope){
+     setUncertainSubmit({accountId:submittedAccount,classId:submittedClass,day:submittedDay,studentId:submittedStudent});
+     setProblem('服务器已确认考勤申请提交成功，但本机操作标记没有安全清除；继续锁定重复提交，请重新核对后再操作。');
+    }
+    return;
+   }
    if(scopeRef.current===operationScope){
     setUncertainSubmit(null);setNote('');setAttendance('出勤');setPage(1);
     setSubmittedSession(prev=>markSubmissionConfirmed(prev,submittedStudent));
@@ -472,8 +479,15 @@ export default function App(){
   setBusyId(id);setProblem('');setFeedback('');
   try{
    await withUncertainWriteDeadline(()=>bridges.writer.review(id,action,reviewNotes[id]??''));
-   finishKnownWrite(browserSessionStorage(),'review',intentScope,id);
+   const markerCleared=finishKnownWrite(browserSessionStorage(),'review',intentScope,id);
    setRecoveryRevision(v=>v+1);
+   if(!markerCleared){
+    if(activeAccountId.current===account&&scopeRef.current.startsWith(`${account}:${submittedClass}:`)){
+     setUncertainReview({accountId:account,classId:submittedClass,id});
+     setProblem('服务器已确认审核成功，但本机操作标记未能安全清除；保留重复审批锁，请重新核对。');
+    }
+    return;
+   }
    if(activeAccountId.current===account&&scopeRef.current.startsWith(`${account}:${submittedClass}:`))setUncertainReview(null);
    if(scopeRef.current===operationScope){
     const refreshed=await refreshAfterConfirmedWrite(()=>loadData());
