@@ -776,3 +776,22 @@
  .semester-notes-grid label:first-child{grid-column:auto}
  .semester-notes-editor{padding:11px}
 }
+
+/* Semester draft import/export: explicit local files, no background persistence. */
+.semester-draft-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.semester-draft-controls button,.semester-draft-import{min-height:43px}
+.semester-draft-import{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #d6e1ef;border-radius:9px;color:#546b91;font-size:12px;background:#fff;cursor:pointer}
+.semester-draft-import input{max-width:185px;font-size:11px;cursor:pointer}
+@media(max-width:700px){
+ .semester-draft-controls{width:100%;display:grid;grid-template-columns:1fr}
+ .semester-draft-controls button,.semester-draft-import{width:100%;min-height:46px}
+ .semester-draft-import{justify-content:space-between;flex-wrap:wrap}
+ .semester-draft-import input{max-width:100%}
+}
+@media print{
+ body>.print-document.print-active .semester-print-body{font:10.5pt/1.55 "SimSun","Microsoft YaHei",serif!important;color:#111}
+ body>.print-document.print-active .semester-print-body h2{font-size:12pt;line-height:1.4;margin:13pt 0 5pt;break-after:avoid-page;page-break-after:avoid;font-weight:700}
+ body>.print-document.print-active .semester-print-body p{font-size:10.5pt;line-height:1.55;margin:3.5pt 0;overflow-wrap:anywhere;white-space:pre-wrap;orphans:2;widows:2}
+ body>.print-document.print-active .semester-print-gap{height:7pt}
+ body>.print-document.print-active .semester-print-body{max-width:100%}
+}
