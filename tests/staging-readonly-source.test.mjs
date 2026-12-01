@@ -33,3 +33,12 @@ test('staging is incapable of running a mutation or an auto-launch on test branc
  assert.doesNotMatch(yml,/\n\s+branches:/);
  assert.match(script,/PARTIAL ACCEPTANCE PASS/);
 });
+
+test('all six categories are directly tested with RLS using nonempty A/B fixtures',()=>{
+ assert.match(script,/assertPositiveBusinessFixtures\(checked,who\+'班',SEMESTER_BUSINESS_KINDS\)/);
+ assert.match(script,/const directNegative=/);
+ assert.match(script,/\['A 班班主任读取 B 班',owner,bDirect\.data/);
+ assert.match(script,/\['B 班班主任读取 A 班',outsider,ownerDirectStudents\.data/);
+ assert.match(script,/\['匿名账号读取 A 班',anon,ownerDirectStudents\.data/);
+ assert.match(script,/assertRestrictedExactCount\(await q,label\+' \/ '\+kind\)/);
+});
