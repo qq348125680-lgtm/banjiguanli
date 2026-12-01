@@ -745,3 +745,34 @@
  body>.print-document.print-active pre{overflow-wrap:anywhere;white-space:pre-wrap}
  body>.print-document.print-active h1{break-after:avoid}
 }
+
+/* V7 semester work-summary additions: bounded trend and in-memory author notes. */
+.semester-trend{display:grid;gap:11px;margin:12px 0}
+.semester-trend-row{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:12px}
+.semester-trend-row>strong{font-size:12px;color:#526990;white-space:nowrap}
+.semester-trend-bars{display:grid;gap:6px;min-width:0}
+.semester-trend-bars>div{display:flex;align-items:center;gap:10px;min-height:22px}
+.semester-trend-bar{display:block;flex:0 1 auto;max-width:70%;height:11px;border-radius:5px;min-width:0}
+.semester-trend-bar.is-created{background:#718dce}
+.semester-trend-bar.is-closed{background:#9da8bb}
+.semester-trend-bars small{font-size:11px;color:#697b98;white-space:nowrap}
+.semester-notes-editor{margin:18px 0;padding:15px;border:1px solid #e1e8f5;background:#fbfcff;border-radius:12px}
+.semester-notes-heading{display:flex;align-items:start;justify-content:space-between;gap:14px;margin-bottom:12px}
+.semester-notes-heading h3{font-size:14px;color:#536a90;margin:2px 0 6px}
+.semester-notes-heading p{margin:0}
+.semester-notes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.semester-notes-grid label{display:flex;flex-direction:column;min-width:0;gap:7px}
+.semester-notes-grid label:first-child{grid-column:1/-1}
+.semester-notes-grid strong{font-size:12px;color:#52698e}
+.semester-notes-grid textarea{width:100%;min-height:90px;resize:vertical;padding:10px;border:1px solid #d8e2f0;border-radius:9px;background:white;color:#344565;line-height:1.6}
+.semester-notes-grid label:first-child textarea{min-height:65px}
+.semester-notes-grid small{font-size:11px;color:#8190a5;text-align:right}
+@media(max-width:700px){
+ .semester-trend-row{grid-template-columns:65px minmax(0,1fr);gap:7px}
+ .semester-trend-bars small{font-size:10px}
+ .semester-notes-heading{flex-direction:column}
+ .semester-notes-heading>button{min-height:44px;width:100%}
+ .semester-notes-grid{grid-template-columns:1fr}
+ .semester-notes-grid label:first-child{grid-column:auto}
+ .semester-notes-editor{padding:11px}
+}
