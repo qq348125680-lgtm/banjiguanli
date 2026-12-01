@@ -62,3 +62,14 @@ test('Alpha45 review RPC uses row locking, owner verification and atomic insert 
  assert.doesNotMatch(migration,/on conflict[^;]*do update|upsert\(/i);
  assert.match(migration,/grant execute on function public\.v7_review_attendance\(uuid,text,text\) to authenticated/);
 });
+
+test('staging trigger guards against new pending attendance after any posted student/day record',()=>{
+ assert.match(migration,/new\.entry_type='考勤' and new\.status='待审核'/);
+ assert.match(migration,/from public\.attendance a/);
+ assert.match(migration,/a\.student_id=new\.student_id and a\.on_date=new\.occurred_on/);
+ assert.match(migration,/errcode='23505'/);
+ assert.match(migration,/before insert or update of student_id, class_id, entry_type, status, occurred_on/);
+ const preflight=readFileSync(new URL('../sql/alpha45_PREFLIGHT_READONLY.sql',import.meta.url),'utf8');
+ assert.match(preflight,/pending_after_official_attendance/);
+ assert.doesNotMatch(preflight,/delete from|update public\.cadre_submissions/i);
+});
