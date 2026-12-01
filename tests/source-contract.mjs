@@ -42,7 +42,8 @@ assert.doesNotMatch(app,/savePendingMarker\(/);
 console.log('Alpha47 pre-write intent and rejected-history contracts: 6 assertions PASS');
 
 // Review recovery is class-scoped, not tied to whichever attendance date is shown.
-assert.equal(app.split('scopeRef.current.startsWith(`${account}:${submittedClass}:`)').length-1,2);
+// Submit/review now also guards failed local marker cleanup after a confirmed RPC.
+assert.equal(app.split('scopeRef.current.startsWith(`${account}:${submittedClass}:`)').length-1,3);
 console.log('Alpha47 class-scoped review recovery: 1 assertion PASS');
 
 // Alpha47: sidebar navigation scroll stays internal, both desktop and mobile.
