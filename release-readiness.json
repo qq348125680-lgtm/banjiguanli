@@ -46,7 +46,7 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "只验证隔离 PostgreSQL 合约，尚未在 Supabase Auth 和浏览器中连通",
+      "reason": "新增服务端提交/审批回执严格校验、结果未知时保留写入意向标记、纯内存虚构数据端到端及恢复联动测试；真实 Supabase Auth/RLS、PostgreSQL 写入事务、并发及手机电脑实测仍未执行，不能标记通过",
       "evidence": []
     },
     {
