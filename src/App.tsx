@@ -7,6 +7,7 @@ import {displayError,sanitizeList,dateToday,pendingLabel,canSubmitAsDelegate,can
 import {Message,Button} from './components/Common';
 import {StudentsPanel} from './components/StudentsPanel';
 import {SafePreviewWorkspace} from './components/SafePreviewWorkspace';
+import {DashboardOverview} from './components/DashboardOverview';
 import {StudentDossierPanel} from './components/StudentDossierPanel';
 import {BulkGrowthReportPanel} from './components/BulkGrowthReportPanel';
 import {AuditPanel} from './components/AuditPanel';
@@ -576,7 +577,23 @@ export default function App(){
  <RecoveryInbox items={recoveryQueue.items} unavailable={recoveryQueue.unavailable} truncated={recoveryQueue.truncated} classNames={recoveryClassNames} onLocate={locateRecovery}/>
  {problem&&<Message kind="error" message={problem}/>}{feedback&&<Message kind="success" message={feedback}/>}{loading&&<div className="muted loading" role="status">正在读取数据…</div>}
  {!classId?<div className="panel"><h2>暂无可访问班级</h2><p className="muted">请确认班主任所有权或班干部授权状态；不要通过浏览器密钥绕过。</p><Button onClick={()=>void verifiedRefresh()} secondary>重新验证班级授权</Button></div>:<>
- {view==='dashboard'&&<><div className="stats"><div className="metric"><span>学生</span><b>{!rosterLoaded?'—':students.length}</b><small>当前授权班级 · 无法读取不显示为零</small></div><div className="metric"><span>待审核</span><b>{owned?pendingLabel(pendingCount):'—'}</b><small>全班精确计数；失败显示—</small></div><div className="metric"><span>账号身份</span><b className="metric-word">{owned?'班主任':'班干部'}</b><small>来自现有权限</small></div></div><section className="panel"><h2>常用操作</h2><div className="quick-grid"><Button onClick={()=>selectView('students')} secondary>学生查询</Button><Button onClick={()=>selectView('entry')} secondary>考勤提交</Button><Button onClick={()=>selectView('review')} secondary>审核记录</Button><Button onClick={()=>{setLinkedStudentId('');setRecordTab('events');selectView('records')}} secondary>事件中心</Button><Button onClick={()=>{setCaseDraft(null);setCaseStudentId('');setCaseFocusId('');setRecordTab('cases');selectView('records')}} secondary>事件工单</Button><Button onClick={()=>{setLinkedStudentId('');setStudentTab('relations');selectView('students')}} secondary>用户关系</Button></div></section>{!authorizationChecking&&!authorizationBlocked&&isAuthorizedClass&&<><TaskInboxPanel key={`${user.id}:${classId}:inbox`} load={fetchTaskInbox} roster={roster} onOpen={openExactCase}/><CaseDueReminderPanel key={`${user.id}:${classId}:due`} load={fetchDueDigest} roster={roster} onOpen={openExactCase}/><CaseNudgeInboxPanel key={`${user.id}:${classId}:nudges`} load={fetchPendingNudges} onOpen={openExactCase}/>{owned&&<FamilyFollowupPanel key={`${user.id}:${classId}:family-followups`} load={fetchFamilyFollowups} roster={roster} onOpen={openExactCase}/>}</>}</>}
+ {view==='dashboard'&&<><DashboardOverview
+  className={classes.find(c=>c.id===classId)?.name??delegated.find(c=>c.class_id===classId)?.duty??'当前授权班级'}
+  studentCount={rosterLoaded?String(owned?students.length:roster.length):'—'}
+  pendingCount={owned?pendingLabel(pendingCount):'—'}
+  role={owned?'班主任':'班干部'}
+  countNote={rosterLoaded?'当前授权班级在读名单':'名单未核实，不按 0 显示'}
+  pendingNote={owned?'全班精确待审核计数；失败显示 —':'班干部不查看全班审核数量'}
+  onNavigate={action=>{
+   if(action==='students'){selectView('students');return}
+   if(action==='entry'){selectView('entry');return}
+   if(action==='review'){selectView('review');return}
+   if(action==='events'){setLinkedStudentId('');setRecordTab('events');selectView('records');return}
+   if(action==='cases'){setCaseDraft(null);setCaseStudentId('');setCaseFocusId('');setRecordTab('cases');selectView('records');return}
+   if(action==='relations'){setLinkedStudentId('');setStudentTab('relations');selectView('students');return}
+   if(action==='reports'){selectView('reports');return}
+   if(action==='archive'){selectView('archive')}
+  }}/>{!authorizationChecking&&!authorizationBlocked&&isAuthorizedClass&&<><TaskInboxPanel key={`${user.id}:${classId}:inbox`} load={fetchTaskInbox} roster={roster} onOpen={openExactCase}/><CaseDueReminderPanel key={`${user.id}:${classId}:due`} load={fetchDueDigest} roster={roster} onOpen={openExactCase}/><CaseNudgeInboxPanel key={`${user.id}:${classId}:nudges`} load={fetchPendingNudges} onOpen={openExactCase}/>{owned&&<FamilyFollowupPanel key={`${user.id}:${classId}:family-followups`} load={fetchFamilyFollowups} roster={roster} onOpen={openExactCase}/>}</>}</>}
  {view==='students'&&<>
    {owned&&<div className="student-center-tabs" role="group" aria-label="学生中心子模块"><button type="button" aria-pressed={studentTab==='roster'} className={studentTab==='roster'?'active':''} onClick={()=>setStudentTab('roster')}>花名册与档案</button><button type="button" aria-pressed={studentTab==='organization'} className={studentTab==='organization'?'active':''} onClick={()=>setStudentTab('organization')}>座位 · 宿舍 · 班干部</button><button type="button" aria-pressed={studentTab==='relations'} className={studentTab==='relations'?'active':''} onClick={()=>{setLinkedStudentId('');setStudentTab('relations')}}>用户关系</button><button type="button" aria-pressed={studentTab==='guardians'} className={studentTab==='guardians'?'active':''} onClick={()=>{setGuardianFocusStudentId('');setStudentTab('guardians')}}>家庭联系人</button></div>}
    {(!owned||studentTab==='roster')&&<><StudentsPanel students={students} search={search} onSearch={setSearch} loading={loading} onSelect={owned?setDossierId:undefined} selectedId={dossierId}/>{owned&&!loading&&students.length>0&&<BulkGrowthReportPanel key={user.id+':'+classId} students={students} className={classes.find(c=>c.id===classId)?.name??'当前班级'} readPage={bulkReadPage} readSummary={bulkReadSummary}/>}
