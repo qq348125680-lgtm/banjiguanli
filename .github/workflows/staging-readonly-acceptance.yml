@@ -27,6 +27,8 @@ jobs:
       V7_STAGING_CADRE_PASSWORD: ${{ secrets.V7_STAGING_CADRE_PASSWORD }}
       V7_STAGING_OUTSIDER_EMAIL: ${{ secrets.V7_STAGING_OUTSIDER_EMAIL }}
       V7_STAGING_OUTSIDER_PASSWORD: ${{ secrets.V7_STAGING_OUTSIDER_PASSWORD }}
+      V7_STAGING_REVOKED_EMAIL: ${{ secrets.V7_STAGING_REVOKED_EMAIL }}
+      V7_STAGING_REVOKED_PASSWORD: ${{ secrets.V7_STAGING_REVOKED_PASSWORD }}
     steps:
       - name: Checkout test branch
         uses: actions/checkout@v4
