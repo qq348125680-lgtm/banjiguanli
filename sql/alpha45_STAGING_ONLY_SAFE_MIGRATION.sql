@@ -35,6 +35,18 @@ begin
     raise exception '学生不属于当前班级或已归档'
       using errcode = '23514';
   end if;
+  -- A second cadre cannot create a new pending attendance application after
+  -- the official student/day attendance was already posted by a teacher.
+  -- The UI's per-submitter history check cannot see another cadre's rows.
+  -- Keep the partial pending unique index and the official attendance UNIQUE:
+  -- those remain the authoritative protection during concurrent transactions.
+  if new.entry_type='考勤' and new.status='待审核' and exists (
+    select 1 from public.attendance a
+    where a.student_id=new.student_id and a.on_date=new.occurred_on
+  ) then
+    raise exception '该学生当日已有正式考勤，请核对后勿重复登记'
+      using errcode='23505';
+  end if;
   return new;
 end;
 $fn$;
