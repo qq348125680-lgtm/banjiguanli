@@ -9,7 +9,7 @@
       "name": "Node 测试、TypeScript/Vite 构建和 HTTP 冒烟",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382619"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986215"
       ]
     },
     {
@@ -17,7 +17,7 @@
       "name": "无数据、无写入的安全技术预览",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382497"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986339"
       ]
     },
     {
@@ -25,7 +25,7 @@
       "name": "隔离 PostgreSQL 的权限、并发、回滚与虚构数据恢复演练",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382434"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647941501"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "已通过隔离 PostgreSQL 17 的双班干部同时写入、同日待审核唯一约束、批准后阻断重复申请、审核事务与回滚，并在 Node 端验证接口和异常恢复。独立 Supabase Auth/真实 RLS、正式账号全业务流程、移动设备与断网联调尚未执行；不得标记为正式通过。",
+      "reason": "已在临时 PostgreSQL 17 验证班主任审批事务与另一班干部同学生/日期INSERT交错：批准事务未提交期间INSERT被阻塞，随后因已落库正式考勤而拒绝；同时通过双干部并发、双审批并发、真实回滚及备份恢复。此证明仅限虚构临时数据库；独立 Supabase Auth/RLS 账号、手机断网、旧业务写入入口兼容与正式环境仍未验收。",
       "evidence": []
     },
     {
