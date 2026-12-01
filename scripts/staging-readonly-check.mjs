@@ -3,7 +3,7 @@ import {createClient} from '@supabase/supabase-js';
 import {validateStagingReadOnlyTarget} from '../src/lib/staging-target-guard.mjs';
 import {createReadOnlyBridge} from '../src/lib/supabase-readonly-adapter.mjs';
 import {createSafeWorkflow} from '../src/lib/safe-workflow.mjs';
-import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures} from '../src/lib/staging-access-assertions.mjs';
+import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures,assertDisabledDelegationFixture} from '../src/lib/staging-access-assertions.mjs';
 import {CLASS_RECORDS,CLASS_RECORD_KINDS} from '../src/lib/class-records.mjs';
 import {schoolToday,addSchoolDays} from '../src/lib/case-deadline-model.mjs';
 import {verifySemesterBusinessCounts,SEMESTER_BUSINESS_KINDS} from '../src/lib/class-semester-business-summary.mjs';
@@ -61,10 +61,7 @@ try{
  const disabledRows=await owner.from('class_delegates')
   .select('id,class_id,user_id,enabled')
   .eq('class_id',config.classId).eq('user_id',ids[3]).limit(10);
- if(disabledRows.error||!Array.isArray(disabledRows.data)||disabledRows.data.length!==1||
-    disabledRows.data[0].class_id!==config.classId||disabledRows.data[0].user_id!==ids[3]||
-    disabledRows.data[0].enabled!==false)
-  throw Error('A 班停用账号必须在隔离库保留一条真实 enabled=false 的授权记录');
+ assertDisabledDelegationFixture(disabledRows,config.classId,ids[3]);
  const revokedClasses=await revokedReader.authorizedClasses();
  assert.ok(revokedClasses.owned.every(c=>c.id!==config.classId&&c.id!==config.otherClassId),
   '停用测试干部不能同时拥有 A/B 班的班主任身份');
