@@ -964,3 +964,43 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 @media print{
  .bento-dashboard,.bento-secondary-preview,.bento-hero{display:none!important}
 }
+
+
+/* V7 UI Alpha 1 — same visual language inside high-frequency workflows. */
+.v7-workflow-panel{padding:17px 22px 22px;overflow:hidden}
+.v7-workflow-heading{border:1px solid #dce9fa;border-radius:16px;position:relative;overflow:hidden;margin-bottom:19px;padding:21px 22px 15px;background:linear-gradient(112deg,#f7fbff,#eaf3ff 74%,#dceaff);box-shadow:inset 0 1px #fff}
+.v7-workflow-review{background:linear-gradient(110deg,#fbfcff,#eef2ff 70%,#e5ebff);border-color:#e2e8fb}
+.v7-workflow-heading::after{content:"";pointer-events:none;position:absolute;width:170px;height:170px;right:-65px;top:-110px;border-radius:50%;background:#afd2ff55}
+.v7-workflow-review::after{background:#d3caff66}
+.v7-workflow-heading-main{display:flex;gap:14px;position:relative;z-index:1}
+.v7-workflow-badge{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;color:#528fe9;border:1px solid #ffffffc9;border-radius:14px;background:#fff;box-shadow:0 7px 20px #5087cb16}
+.v7-workflow-review .v7-workflow-badge{color:#8578d6}
+.v7-workflow-heading-copy{min-width:0;flex:1}
+.v7-workflow-overline{display:block;font-size:10px;letter-spacing:1.15px;font-weight:800;color:#6b9ce1}
+.v7-workflow-review .v7-workflow-overline{color:#8b81c6}
+.v7-workflow-heading h2{font-size:20px;color:#2b4060;margin:5px 0 6px;letter-spacing:-.4px}
+.v7-workflow-heading p{color:#6b7f9c;font-size:12px;line-height:1.65;margin:0;max-width:720px}
+.v7-workflow-stepper{position:relative;z-index:1;display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:16px}
+.v7-workflow-stepper span{display:inline-flex;align-items:center;gap:6px;min-height:32px;background:#ffffffb9;border:1px solid #e2eafd;border-radius:9px;color:#58739d;padding:5px 9px;font-size:11px;font-weight:650}
+.v7-workflow-stepper small{display:grid;place-items:center;width:17px;height:17px;border-radius:6px;background:#dfecff;color:#4f83c8;font-size:10px}
+.v7-workflow-trust{display:flex;align-items:center;gap:6px;margin-top:12px;color:#8799b3;font-size:11px}
+.v7-review-count{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ecf1f9;padding:1px 4px 15px;margin-bottom:12px}
+.v7-review-count>span{font-size:12px;color:#7f90a9}
+.v7-review-count>strong{color:#547eb6;border:1px solid #dfebfa;background:#f0f6ff;border-radius:25px;padding:7px 11px;font-size:12px}
+.v7-workflow-panel>.fields{border:1px solid #edf2f9;background:linear-gradient(180deg,#fff,#fbfdff);border-radius:15px;padding:16px}
+.v7-workflow-panel>.form-actions{margin-top:19px;border-top:1px solid #eff2f8;padding-top:17px}
+.v7-workflow-panel .review-digest{margin-bottom:16px}
+.v7-workflow-panel .entry-progress{margin-top:0}
+.v7-workflow-panel .preview-steps{background:#f7faff;border:1px solid #ebf0f8;border-radius:13px}
+@media(max-width:700px){
+ .v7-workflow-panel{padding:11px}
+ .v7-workflow-heading{padding:15px 13px 13px;border-radius:14px;margin-bottom:12px}
+ .v7-workflow-badge{width:40px;height:40px;flex-basis:40px}
+ .v7-workflow-heading-main{gap:10px}
+ .v7-workflow-heading h2{font-size:17px}
+ .v7-workflow-heading p{font-size:11px}
+ .v7-workflow-stepper{gap:5px}
+ .v7-workflow-stepper span{font-size:10px;min-height:30px;padding:5px 7px}
+ .v7-workflow-panel>.fields{padding:11px}
+ .v7-workflow-panel .form-actions>.button{min-height:47px;width:100%}
+}
