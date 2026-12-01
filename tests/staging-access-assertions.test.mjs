@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents} from '../src/lib/staging-access-assertions.mjs';
+import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures} from '../src/lib/staging-access-assertions.mjs';
 const classA='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const cadre='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const foreign='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -40,4 +40,24 @@ test('positive owner student RLS proof rejects empty, archived and cross-class r
  assert.throws(()=>assertOwnerActiveStudents({data:[active[0],{...active[1],class_id:foreign}],error:null},classA),/超出预期/);
  assert.throws(()=>assertOwnerActiveStudents({data:[active[0],{...active[1],archived_at:'2026-11-28'}],error:null},classA),/归档/);
  assert.throws(()=>assertOwnerActiveStudents({data:active,error:{code:'42501'}},classA),/无法直接读取/);
+});
+
+test('HEAD/count RLS denial must return exact zero or genuine 42501, never unknown',()=>{
+ assert.equal(assertRestrictedExactCount({data:null,count:0,error:null},'跨班'),'empty');
+ assert.equal(assertRestrictedExactCount({data:null,count:null,error:{code:'42501'}},'跨班'),'denied');
+ for(const result of [
+  {data:null,count:1,error:null},
+  {data:null,count:null,error:null},
+  {data:null,count:0,error:{code:'503'}},
+  {data:null,count:-1,error:null}
+ ])assert.throws(()=>assertRestrictedExactCount(result,'跨班'),/直接计数|统计数量|不属于/);
+});
+test('cross-class negative counts require nonempty synthetic fixtures in EACH category',()=>{
+ const kinds=['考勤','请假','违纪','积分','值日','家校沟通'];
+ const present=Object.fromEntries(kinds.map(k=>[k,1]));
+ assert.equal(assertPositiveBusinessFixtures({counts:present},'A 班',kinds),true);
+ for(const bad of [{...present,家校沟通:0},{...present,值日:null}]){
+  assert.throws(()=>assertPositiveBusinessFixtures({counts:bad},'B 班',kinds),/必须至少有一条/);
+ }
+ assert.throws(()=>assertPositiveBusinessFixtures({counts:{}},'B 班',kinds),/必须至少有一条/);
 });
