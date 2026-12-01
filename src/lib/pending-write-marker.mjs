@@ -31,7 +31,14 @@ export function loadPendingMarker(storage,kind,scope,now=Date.now()){
 }
 export function clearPendingMarker(storage,kind,scope){
  if(!storage)return false;
- try{storage.removeItem(pendingMarkerKey(kind,scope));return true}catch{return false}
+ try{
+  const key=pendingMarkerKey(kind,scope);
+  // Storage implementations can silently ignore removeItem (including test
+  // shims, browser storage faults and quota/security edge cases). A
+  // successful call does NOT prove the unresolved-write marker is gone.
+  storage.removeItem(key);
+  return storage.getItem(key)===null;
+ }catch{return false}
 }
 /** Browser storage can be disabled in private-mode browsers; keep RAM fallback. */
 export function browserSessionStorage(){
