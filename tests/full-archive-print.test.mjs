@@ -20,7 +20,8 @@ test('cross-page print fully loads and verifies 45 results with no missing or du
  assert.equal(result.count,45);
  assert.equal(result.items.length,45);
  assert.equal(result.pageCount,3);
- assert.deepEqual(calls.map(x=>x.page),[1,2,3]);
+ // The second read detects concurrent edits without pretending to hold a database snapshot.
+ assert.deepEqual(calls.map(x=>x.page),[1,2,3,1,2,3]);
  assert.ok(calls.every(x=>x.kind==='家校沟通'&&x.from==='2026-11-01'&&x.to==='2026-11-30'));
  assert.equal(result.limit,MAX_ARCHIVE_PRINT_ROWS);
 });
