@@ -9,7 +9,15 @@ test('cadre trigger and approval RPC acquire identical transaction-level student
  const locks=[...migration.matchAll(/pg_catalog\.pg_advisory_xact_lock\(\s*pg_catalog\.hashtextextended\(([^)]*)\)\s*\)/g)];
  assert.equal(locks.length,2,'both competing write paths must acquire a lock');
  assert.match(locks[0][1],/new\.student_id::text \|\| ':' \|\| new\.occurred_on::text, 47117/);
- assert.match(locks[1][1],/v_row\.student_id::text \|\| ':' \|\| v_row\.occurred_on::text, 47117/);
+ assert.match(locks[1][1],/v_lock_student::text \|\| ':' \|\| v_lock_day::text, 47117/);
+ const approval=migration.slice(migration.indexOf('create or replace function public.v7_review_attendance'));
+ assert.ok(approval.indexOf('select * into v_row from public.cadre_submissions where id=p_submission_id;') <
+  approval.indexOf('pg_catalog.pg_advisory_xact_lock('));
+ assert.ok(approval.indexOf('pg_catalog.pg_advisory_xact_lock(') <
+  approval.indexOf('from public.cadre_submissions where id=p_submission_id for update'),
+  'approval MUST take student/day advisory lock before row lock to avoid deadlocks');
+ assert.match(approval,/v_row\.student_id is distinct from v_lock_student/);
+ assert.match(approval,/v_row\.occurred_on is distinct from v_lock_day/);
  assert.ok(migration.indexOf('pg_catalog.pg_advisory_xact_lock(')<migration.indexOf('select 1 from public.attendance a'),
   'cadre trigger must lock BEFORE checking posted attendance');
  assert.ok(migration.lastIndexOf('pg_catalog.pg_advisory_xact_lock(')<migration.indexOf('insert into public.attendance('),
