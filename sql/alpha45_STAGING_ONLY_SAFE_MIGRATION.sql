@@ -53,7 +53,7 @@ $fn$;
 revoke all on function v7_private.assert_cadre_submission_student() from public, anon, authenticated;
 drop trigger if exists trg_v7_cadre_student_scope on public.cadre_submissions;
 create trigger trg_v7_cadre_student_scope
-before insert or update of student_id, class_id
+before insert or update of student_id, class_id, entry_type, status, occurred_on
 on public.cadre_submissions
 for each row execute function v7_private.assert_cadre_submission_student();
 
