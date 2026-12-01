@@ -1,6 +1,7 @@
 import type {Submission} from '../lib/bridge';
 import {canReviewSubmission} from '../lib/domain.mjs';
 import {Badge,Button} from './Common';
+import {WorkflowHeading} from './WorkflowHeading';
 import {reviewPageDigest} from '../lib/review-page-digest.mjs';
 export type ReviewPanelProps={owned:boolean;items:Submission[];names:Map<string,string>;total:number|null;page:number;pageSize:number;filter:string;loading:boolean;busy:boolean;cadreDirectory:{uid:string;name:string|null;duty:string;enabled:boolean}[];uncertainReviewId:string|null;verifyReview:()=>void;canWrite:boolean;notes:Record<string,string>;setNotes:(fn:(v:Record<string,string>)=>Record<string,string>)=>void;setFilter:(s:string)=>void;setPage:(fn:(v:number)=>number)=>void;setPageSize:(n:number)=>void;review:(id:string,action:'approve'|'reject')=>void};
 export function ReviewPanel(p:ReviewPanelProps){
@@ -8,7 +9,7 @@ export function ReviewPanel(p:ReviewPanelProps){
  const reviewSummary=reviewPageDigest(p.items);
  const hints=new Map(reviewSummary.pending.map(item=>[item.id,item]));
  const actorNames=new Map(p.cadreDirectory.map(d=>[d.uid,d]));
- return <section className="panel"><div className="panel-head"><div><h2>{p.owned?'班主任审核中心':'我的提交记录'}</h2><p>真实记录按身份和班级权限读取；审批前服务端必须再次验证状态。</p></div><span className="count">{p.total===null?'数量未知':`${p.total} 条`}</span></div>
+ return <section className="panel v7-workflow-panel"><WorkflowHeading mode="review" title={p.owned?'班主任审核中心':'我的提交记录'} description="逐项核对申请、状态与提交人；服务端再次验证权限后才能处理。"/><div className="v7-review-count"><span>当前筛选</span><strong>{p.total===null?'数量未知':`${p.total} 条记录`}</strong></div>
  {p.owned&&<div className="review-digest" role="status"><strong>当前页审核提醒</strong><div><span>本页待审核 <b>{reviewSummary.counts.pending}</b></span><span>本页已通过 <b>{reviewSummary.counts.approved}</b></span><span>本页已驳回 <b>{reviewSummary.counts.rejected}</b></span></div><small>仅统计本次加载的 {reviewSummary.counts.total} 条记录，不能作为全班审核总数；页面刷新后重新计算。</small></div>}
  {p.owned&&p.uncertainReviewId&&<div className="notice" role="alert"><strong>审核结果尚未确认</strong><p>服务器可能已经完成批准或驳回，请先核对记录状态，核实前暂停本班全部后续审核，避免未确认记录互相覆盖。</p><button type="button" className="record-refresh" disabled={p.busy||p.loading} onClick={p.verifyReview}>{p.busy?'核对中…':'核对审核结果'}</button></div>}
  {p.owned&&reviewSummary.submitters.length>0&&<details className="review-cadre-summary"><summary>按提交账号核对本页班干部工作（{reviewSummary.submitters.length} 个账号）</summary>
