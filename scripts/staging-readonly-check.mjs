@@ -4,6 +4,8 @@ import {validateStagingReadOnlyTarget} from '../src/lib/staging-target-guard.mjs
 import {createReadOnlyBridge} from '../src/lib/supabase-readonly-adapter.mjs';
 import {createSafeWorkflow} from '../src/lib/safe-workflow.mjs';
 import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents} from '../src/lib/staging-access-assertions.mjs';
+import {schoolToday,addSchoolDays} from '../src/lib/case-deadline-model.mjs';
+import {verifySemesterBusinessCounts,SEMESTER_BUSINESS_KINDS} from '../src/lib/class-semester-business-summary.mjs';
 
 // Deliberately no INSERT, UPDATE, DELETE, UPSERT or audit writes.
 // Never log account credentials, tokens, student names or private rows.
@@ -46,8 +48,10 @@ try{
  assert.ok(cadreClasses.delegated.some(c=>c.class_id===config.classId),'测试班干部未被启用授权到指定 A 班');
  assert.ok(!cadreClasses.owned.some(c=>c.id===config.classId),'班干部账号不应兼有目标班班主任身份');
  assert.ok(!cadreClasses.delegated.some(c=>c.class_id===config.otherClassId),'班干部不应得到指定 B 班授权');
+ assert.ok(!ownerClasses.owned.some(c=>c.id===config.otherClassId),'A 班班主任不能兼任 B 班班主任；需保持跨班正反对照');
  const outsiderClasses=await outsiderReader.authorizedClasses();
- assert.ok(!outsiderClasses.owned.some(c=>c.id===config.classId)&&!outsiderClasses.delegated.some(c=>c.class_id===config.classId),'无关账号意外拥有 A 班权限');
+ assert.ok(!outsiderClasses.owned.some(c=>c.id===config.classId)&&!outsiderClasses.delegated.some(c=>c.class_id===config.classId),'B 班账号意外拥有 A 班权限');
+ assert.ok(outsiderClasses.owned.some(c=>c.id===config.otherClassId),'B 班必须由第三名独立测试账号管理，确保跨班负例不是空班');
  console.log('PASS: 三个独立测试账号可登录，班主任与班干部的授权范围符合预期');
  const ownerRoster=await createSafeWorkflow(owner).roster(config.classId);
  const cadreRoster=await createSafeWorkflow(cadre).roster(config.classId);
@@ -66,7 +70,15 @@ try{
   .select('id,class_id,archived_at')
   .eq('class_id',config.classId).is('archived_at',null).limit(100);
  assertOwnerActiveStudents(ownerDirectStudents,config.classId);
- console.log('PASS: 班主任可直接读到至少两名本班虚构在读学生（非仅靠高权限 RPC）');
+ console.log('PASS: A 班班主任可直接读到至少两名虚构在读学生（非仅靠高权限 RPC）');
+ // B class must have its own positive fixture to make cross-class denial meaningful.
+ const bDirect=await outsider.from('students').select('id,class_id,archived_at')
+  .eq('class_id',config.otherClassId).is('archived_at',null).limit(100);
+ assertOwnerActiveStudents(bDirect,config.otherClassId);
+ const ownerToB=await owner.from('students').select('id,class_id')
+  .eq('class_id',config.otherClassId).limit(100);
+ assertRestrictedRead(ownerToB,'A 班班主任读取 B 班学生');
+ console.log('PASS: B 班确实存在至少两名虚构在读学生，而 A 班班主任无法越权读取');
  const prohibited=[
   ['跨班',await cadre.rpc('v7_cadre_roster',{p_class_id:config.otherClassId})],
   ['无关账号',await outsider.rpc('v7_cadre_roster',{p_class_id:config.classId})],
@@ -106,7 +118,21 @@ try{
  
  assertNoForeignRows(cadreDirect.data,foreignIds);
  console.log('PASS: 利用另一测试账号的虚构申请，证明班干部无法越权读取他人的记录');
- console.log('STAGING READ-ONLY ACCEPTANCE PASS. No business writes executed.');
+ // Read-only smoke: all six existing business categories are queryable by the
+ // correctly authorized teacher, with an explicit date window and exact counts.
+ const through=schoolToday(),startOn=addSchoolDays(through,-30);
+ const scope={start:startOn,through};
+ for(const [who,reader,cid] of [['A',ownerReader,config.classId],['B',outsiderReader,config.otherClassId]]){
+  const raw=await reader.classSemesterCountsForOwner(cid,startOn,through);
+  const checked=verifySemesterBusinessCounts(raw,scope);
+  assert.ok(checked.currentRosterCount>=2,'测试'+who+'班在读人数不足，不能确认六类统计范围');
+  assert.deepEqual(Object.keys(checked.counts),[...SEMESTER_BUSINESS_KINDS],'六类学期统计缺项');
+ }
+ await assert.rejects(()=>cadreReader.classSemesterCountsForOwner(config.classId,startOn,through),'干部不能查看班主任的全班学期报表');
+ await assert.rejects(()=>ownerReader.classSemesterCountsForOwner(config.otherClassId,startOn,through),'A 班班主任不能查看 B 班综合报表');
+ await assert.rejects(()=>outsiderReader.classSemesterCountsForOwner(config.classId,startOn,through),'B 班班主任不能查看 A 班综合报表');
+ console.log('PASS: 两个独立虚构班的六类业务精确计数查询可用，跨角色/跨班报表被拒绝');
+ console.log('STAGING READ-ONLY PARTIAL ACCEPTANCE PASS. NO WRITES. Revocation, transactions, and device tests remain separate release blockers.');
 }finally{
  await Promise.allSettled(clients.map(c=>c.auth.signOut()));
 }
