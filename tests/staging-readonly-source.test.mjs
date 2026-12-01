@@ -42,3 +42,18 @@ test('all six categories are directly tested with RLS using nonempty A/B fixture
  assert.match(script,/\['匿名账号读取 A 班',anon,ownerDirectStudents\.data/);
  assert.match(script,/assertRestrictedExactCount\(await q,label\+' \/ '\+kind\)/);
 });
+
+test('four independent logins include a previously enabled now-disabled cadre, all without writes',()=>{
+ assert.match(script,/\['revoked',env\.V7_STAGING_REVOKED_EMAIL,env\.V7_STAGING_REVOKED_PASSWORD\]/);
+ assert.match(script,/new Set\(ids\)\.size,4/);
+ assert.match(yml,/V7_STAGING_REVOKED_EMAIL:\s*\$\{\{ secrets\.V7_STAGING_REVOKED_EMAIL \}\}/);
+ assert.match(yml,/V7_STAGING_REVOKED_PASSWORD:\s*\$\{\{ secrets\.V7_STAGING_REVOKED_PASSWORD \}\}/);
+ const fixture=script.indexOf('assertDisabledDelegationFixture(disabledRows,config.classId,ids[3])');
+ const rpc=script.indexOf("revoked.rpc('v7_cadre_roster'");
+ const direct=script.indexOf("assertRestrictedRead(revokedDirectStudents,'已停用干部直接读取 A 班学生')");
+ assert.ok(fixture>0&&rpc>fixture&&direct>rpc,'没有在真实停用授权样本之后核对服务端访问');
+ assert.match(script,/String\(blockedRoster\.error\?\.code\),'42501'/);
+ assert.match(script,/\['已停用干部读取 A 班',revoked,ownerDirectStudents\.data/);
+ assert.match(script,/revokedReader\.classSemesterCountsForOwner\(config\.classId,startOn,through\)/);
+ assert.doesNotMatch(script,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.remove\(/);
+});
