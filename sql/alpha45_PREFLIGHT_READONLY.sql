@@ -50,6 +50,17 @@ from (
  group by class_id,student_id,occurred_on having count(*)>1
 ) duplicate_groups;
 
+-- Old data may contain a pending application for a day that already has
+-- officially posted attendance. Inspect aggregates before an isolated rollout;
+-- NEVER auto-delete or modify the conflicting historical records.
+select count(*)::integer as pending_after_official_attendance
+from public.cadre_submissions s
+where s.status='待审核' and s.entry_type='考勤'
+and exists (
+ select 1 from public.attendance a
+ where a.student_id=s.student_id and a.on_date=s.occurred_on
+);
+
 -- Post-migration checks: expect true ONLY after staging migration.
 select 'roster_function_installed' as check_name,
  to_regprocedure('public.v7_cadre_roster(uuid)') is not null as installed
