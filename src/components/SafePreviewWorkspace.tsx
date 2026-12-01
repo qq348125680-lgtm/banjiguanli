@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {LayoutDashboard,Users,ClipboardCheck,ClipboardList,BookOpen,CalendarCheck,Menu,X,ArrowLeft,ShieldCheck,Workflow,Network,ContactRound} from 'lucide-react';
 import {StudentsPanel} from './StudentsPanel';
 import {DashboardOverview} from './DashboardOverview';
+import {WorkflowHeading} from './WorkflowHeading';
 import {EventRelationshipPreview} from './EventRelationshipPreview';
 import {TaskInboxPreview} from './TaskInboxPreview';
 import {CaseDeadlinePreview,CaseOverviewPreview} from './CaseDeadlinePreview';
@@ -48,8 +49,8 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
        <TaskInboxPreview/><CaseDeadlinePreview/><CaseNudgeInboxPreview/>
       </details></>}
     {tab==='students'&&<><StudentsPanel students={[]} search={search} onSearch={setSearch} loading={false}/><StudentGrowthPreview/></>}
-    {tab==='attendance'&&<section className="panel"><h2>连续考勤</h2><p className="muted">正式系统中此处可按姓名快速筛选、只看未登记、定位下一位、记录迟到及请假。</p><div className="preview-steps"><span>日期选择</span><span>选择学生</span><span>登记类型</span><span>提交待审核</span></div><div className="preview-empty">尚未连接已授权学生名单。考勤提交已禁用。</div><button disabled className="button">提交考勤（不可用）</button></section>}
-    {tab==='review'&&<section className="panel"><div className="panel-head"><div><h2>审核与班干部协作</h2><p>审核积压、重复申请及按提交人核对</p></div><span className="count">数量未知</span></div><div className="preview-empty">暂无已授权的审核记录。这里不会生成虚构的待办或审核结果。</div><button disabled className="button">批准并入账（不可用）</button></section>}
+    {tab==='attendance'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="entry" preview title="考勤连续登记" description="可体验登记操作布局；正式系统支持姓名筛选、未登记定位和状态记录。"/><div className="preview-steps"><span>日期选择</span><span>选择学生</span><span>登记类型</span><span>提交待审核</span></div><div className="preview-empty">尚未连接已授权学生名单。考勤提交已禁用。</div><button disabled className="button">提交考勤（不可用）</button></section>}
+    {tab==='review'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="review" preview title="审核与班干部协作" description="审核积压、重复申请及按提交人核对，示例页不生成虚构待办。"/><div className="v7-review-count"><span>当前筛选</span><strong>数量未知</strong></div><div className="preview-empty">暂无已授权的审核记录。这里不会生成虚构的待办或审核结果。</div><button disabled className="button">批准并入账（不可用）</button></section>}
     {tab==='records'&&<section className="panel"><div className="panel-head"><div><h2>班务记录中心</h2><p>六类业务的只读筛选、分页、核对与安全导出</p></div><span className="count">只读版式</span></div><div className="record-tabs" role="group" aria-label="预览班务分类">{['考勤','请假','违纪','积分','值日','家校沟通'].map(x=><button key={x} type="button" aria-pressed={kind===x} className={kind===x?'active':''} onClick={()=>setKind(x)}>{x}</button>)}</div><div className="preview-empty">“{kind}”当前无可用数据。正式业务操作和导出均已禁用。</div></section>}
     {tab==='events'&&<><EventRelationshipPreview key="flow" mode="events"/><CaseOverviewPreview/><WeeklyCaseArchivePreview/></>}
     {tab==='relations'&&<EventRelationshipPreview key="links" mode="relations"/>}
