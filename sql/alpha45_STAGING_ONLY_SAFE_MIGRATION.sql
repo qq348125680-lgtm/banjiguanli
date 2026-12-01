@@ -40,12 +40,24 @@ begin
   -- The UI's per-submitter history check cannot see another cadre's rows.
   -- Keep the partial pending unique index and the official attendance UNIQUE:
   -- those remain the authoritative protection during concurrent transactions.
-  if new.entry_type='考勤' and new.status='待审核' and exists (
-    select 1 from public.attendance a
-    where a.student_id=new.student_id and a.on_date=new.occurred_on
-  ) then
-    raise exception '该学生当日已有正式考勤，请核对后勿重复登记'
-      using errcode='23505';
+  if new.entry_type='考勤' and new.status='待审核' then
+    -- Match the teacher's transaction-level student/day lock. The existing
+    -- unique pending index alone has a narrow race: an INSERT can observe
+    -- "no official attendance" before an uncommitted teacher approval, wait
+    -- on the pending index, then insert after that approval commits.
+    -- Lock first, THEN check official attendance using a fresh READ COMMITTED
+    -- statement snapshot. Key excludes class_id because official attendance
+    -- uniqueness is on (student_id,on_date); hash collisions only over-lock.
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.student_id::text || ':' || new.occurred_on::text, 47117)
+    );
+    if exists (
+      select 1 from public.attendance a
+      where a.student_id=new.student_id and a.on_date=new.occurred_on
+    ) then
+      raise exception '该学生当日已有正式考勤，请核对后勿重复登记'
+        using errcode='23505';
+    end if;
   end if;
   return new;
 end;
@@ -134,7 +146,14 @@ begin
      where id=v_row.id;
    return jsonb_build_object('id',v_row.id,'status','已驳回','posted',false);
  end if;
- v_status := v_row.details->>'status';
+ -- Serialize the final posting with every pending attendance INSERT for
+ -- this same student/day. Both paths acquire exactly one identical key.
+ -- Review holds its source row lock first; a competing pending INSERT either
+ -- fails the pending unique index, or waits here and sees the committed post.
+ perform pg_catalog.pg_advisory_xact_lock(
+   pg_catalog.hashtextextended(v_row.student_id::text || ':' || v_row.occurred_on::text, 47117)
+ );
+  v_status := v_row.details->>'status';
  if v_status is null or v_status not in ('出勤','迟到','缺勤','事假','病假') then
    raise exception '考勤状态缺失或不合法' using errcode='22023';
  end if;
