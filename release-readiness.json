@@ -9,7 +9,7 @@
       "name": "Node 测试、TypeScript/Vite 构建和 HTTP 冒烟",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46586425910"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382619"
       ]
     },
     {
@@ -17,7 +17,7 @@
       "name": "无数据、无写入的安全技术预览",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46586400750"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382497"
       ]
     },
     {
@@ -25,7 +25,7 @@
       "name": "隔离 PostgreSQL 的权限、并发、回滚与虚构数据恢复演练",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46127146493"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382434"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "新增服务端提交/审批回执严格校验、结果未知时保留写入意向标记、纯内存虚构数据端到端及恢复联动测试；真实 Supabase Auth/RLS、PostgreSQL 写入事务、并发及手机电脑实测仍未执行，不能标记通过",
+      "reason": "已通过隔离 PostgreSQL 17 的双班干部同时写入、同日待审核唯一约束、批准后阻断重复申请、审核事务与回滚，并在 Node 端验证接口和异常恢复。独立 Supabase Auth/真实 RLS、正式账号全业务流程、移动设备与断网联调尚未执行；不得标记为正式通过。",
       "evidence": []
     },
     {
@@ -60,7 +60,7 @@
       "id": "recovery",
       "name": "真实登录环境下的备份恢复、断网与并发异常演练",
       "status": "not_tested",
-      "reason": "已新增审核结果与正式考勤的独立只读核对，学生/日期/考勤状态不一致、查询失败及浏览器标记清除失败时继续锁定；目前只完成代码和模拟回归，仍缺独立 Supabase 测试环境、真实账号断网与数据库恢复演练",
+      "reason": "已修复浏览器存储删除无报错却未真正清除操作标记的锁定风险，隔离 PostgreSQL 备份恢复和 Node 模拟断网核对已通过；仍需独立 Supabase 真账号、手机断网、停用后恢复及正式发布回退演练。",
       "evidence": []
     },
     {
