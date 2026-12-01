@@ -23,7 +23,8 @@ const config=validateStagingReadOnlyTarget({
 const authAccounts=[
  ['owner',env.V7_STAGING_OWNER_EMAIL,env.V7_STAGING_OWNER_PASSWORD],
  ['cadre',env.V7_STAGING_CADRE_EMAIL,env.V7_STAGING_CADRE_PASSWORD],
- ['outsider',env.V7_STAGING_OUTSIDER_EMAIL,env.V7_STAGING_OUTSIDER_PASSWORD]
+ ['outsider',env.V7_STAGING_OUTSIDER_EMAIL,env.V7_STAGING_OUTSIDER_PASSWORD],
+ ['revoked',env.V7_STAGING_REVOKED_EMAIL,env.V7_STAGING_REVOKED_PASSWORD]
 ];
 for(const [role,email,password] of authAccounts){
  if(typeof email!=='string'||!email.includes('@')||typeof password!=='string'||password.length<8)
@@ -32,8 +33,8 @@ for(const [role,email,password] of authAccounts){
 const openClient=()=>createClient(config.url,env.V7_STAGING_PUBLISHABLE_KEY,{
  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
 });
-const owner=openClient(),cadre=openClient(),outsider=openClient(),anon=openClient();
-const clients=[owner,cadre,outsider];
+const owner=openClient(),cadre=openClient(),outsider=openClient(),revoked=openClient(),anon=openClient();
+const clients=[owner,cadre,outsider,revoked];
 try{
  const ids=[];
  for(let i=0;i<authAccounts.length;i++){
@@ -42,8 +43,8 @@ try{
   if(error||!data?.user?.id)throw Error('独立测试账号 '+role+' 登录失败，停止验收');
   ids.push(data.user.id);
  }
- assert.equal(new Set(ids).size,3,'三个测试账号必须相互独立');
- const ownerReader=createReadOnlyBridge(owner),cadreReader=createReadOnlyBridge(cadre),outsiderReader=createReadOnlyBridge(outsider);
+ assert.equal(new Set(ids).size,4,'四个测试账号必须相互独立');
+ const ownerReader=createReadOnlyBridge(owner),cadreReader=createReadOnlyBridge(cadre),outsiderReader=createReadOnlyBridge(outsider),revokedReader=createReadOnlyBridge(revoked);
  const ownerClasses=await ownerReader.authorizedClasses();
  assert.ok(ownerClasses.owned.some(c=>c.id===config.classId),'测试班主任未拥有指定 A 班');
  const cadreClasses=await cadreReader.authorizedClasses();
@@ -54,7 +55,29 @@ try{
  const outsiderClasses=await outsiderReader.authorizedClasses();
  assert.ok(!outsiderClasses.owned.some(c=>c.id===config.classId)&&!outsiderClasses.delegated.some(c=>c.class_id===config.classId),'B 班账号意外拥有 A 班权限');
  assert.ok(outsiderClasses.owned.some(c=>c.id===config.otherClassId),'B 班必须由第三名独立测试账号管理，确保跨班负例不是空班');
- console.log('PASS: 三个独立测试账号可登录，班主任与班干部的授权范围符合预期');
+ // The fourth account is a *previously granted* A-class cadre fixture. It
+ // must have a real disabled delegate row, not merely lack a delegation.
+ // This is a static post-revocation check: no grant/revoke mutation is performed.
+ const disabledRows=await owner.from('class_delegates')
+  .select('id,class_id,user_id,enabled')
+  .eq('class_id',config.classId).eq('user_id',ids[3]).limit(10);
+ if(disabledRows.error||!Array.isArray(disabledRows.data)||disabledRows.data.length!==1||
+    disabledRows.data[0].class_id!==config.classId||disabledRows.data[0].user_id!==ids[3]||
+    disabledRows.data[0].enabled!==false)
+  throw Error('A 班停用账号必须在隔离库保留一条真实 enabled=false 的授权记录');
+ const revokedClasses=await revokedReader.authorizedClasses();
+ assert.ok(revokedClasses.owned.every(c=>c.id!==config.classId&&c.id!==config.otherClassId),
+  '停用测试干部不能同时拥有 A/B 班的班主任身份');
+ assert.ok(!revokedClasses.delegated.some(c=>c.class_id===config.classId||c.class_id===config.otherClassId),
+  '已停用班干部仍被列入已启用授权，阻断正式版');
+ const blockedRoster=await revoked.rpc('v7_cadre_roster',{p_class_id:config.classId});
+ assert.equal(String(blockedRoster.error?.code),'42501',
+  '已停用班干部必须被数据库花名册 RPC 以权限错误拒绝');
+ const revokedDirectStudents=await revoked.from('students')
+  .select('id,class_id').eq('class_id',config.classId).limit(100);
+ assertRestrictedRead(revokedDirectStudents,'已停用干部直接读取 A 班学生');
+ console.log('PASS: 四个账号身份各异，A 班停用干部存在真实禁用授权行且无法再读取花名册');
+
  const ownerRoster=await createSafeWorkflow(owner).roster(config.classId);
  const cadreRoster=await createSafeWorkflow(cadre).roster(config.classId);
  assert.ok(Array.isArray(ownerRoster)&&Array.isArray(cadreRoster),'RPC 返回了不合法的测试花名册');
@@ -137,7 +160,8 @@ try{
   ['A 班班主任读取 B 班',owner,bDirect.data,config.otherClassId],
   ['A 班班干部读取 B 班',cadre,bDirect.data,config.otherClassId],
   ['B 班班主任读取 A 班',outsider,ownerDirectStudents.data,config.classId],
-  ['匿名账号读取 A 班',anon,ownerDirectStudents.data,config.classId]
+  ['匿名账号读取 A 班',anon,ownerDirectStudents.data,config.classId],
+  ['已停用干部读取 A 班',revoked,ownerDirectStudents.data,config.classId]
  ];
  for(const [label,client,students,cid] of directNegative){
   const memberIds=students.map(row=>row.id);
@@ -149,12 +173,13 @@ try{
    assertRestrictedExactCount(await q,label+' / '+kind);
   }
  }
- console.log('PASS: A/B 班六类业务均有正向虚构样本；24 条跨班/匿名直接 HEAD 精确计数均受 RLS 限制');
+ console.log('PASS: A/B 班六类业务均有正向虚构样本；30 条跨班、匿名与停用干部直接 HEAD 精确计数均受 RLS 限制');
  await assert.rejects(()=>cadreReader.classSemesterCountsForOwner(config.classId,startOn,through),'干部不能查看班主任的全班学期报表');
  await assert.rejects(()=>ownerReader.classSemesterCountsForOwner(config.otherClassId,startOn,through),'A 班班主任不能查看 B 班综合报表');
  await assert.rejects(()=>outsiderReader.classSemesterCountsForOwner(config.classId,startOn,through),'B 班班主任不能查看 A 班综合报表');
+ await assert.rejects(()=>revokedReader.classSemesterCountsForOwner(config.classId,startOn,through),'已停用干部不能查看 A 班综合报表');
  console.log('PASS: 两个独立虚构班的六类业务精确计数查询可用，跨角色/跨班报表被拒绝');
- console.log('STAGING READ-ONLY PARTIAL ACCEPTANCE PASS. NO WRITES. Revocation, transactions, and device tests remain separate release blockers.');
+ console.log('STAGING READ-ONLY PARTIAL ACCEPTANCE PASS. NO WRITES. Static disabled delegation checked; live revoke transition, transactions, and device tests remain release blockers.');
 }finally{
  await Promise.allSettled(clients.map(c=>c.auth.signOut()));
 }
