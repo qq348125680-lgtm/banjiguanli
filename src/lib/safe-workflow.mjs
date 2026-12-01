@@ -1,4 +1,5 @@
 import {assertUuid} from './supabase-readonly-adapter.mjs';
+import {assertSubmittedAttendance,assertReviewedAttendance} from './attendance-server-receipt.mjs';
 export const allowedAttendance = Object.freeze(['出勤','迟到','缺勤','事假','病假']);
 export function createSafeWorkflow(client) {
   if(!client?.auth?.getUser || typeof client.from!=='function' || typeof client.rpc!=='function') throw Error('需要 Supabase 客户端');
@@ -29,7 +30,7 @@ export function createSafeWorkflow(client) {
       class_id:classId,student_id:studentId,submitted_by:u.id,entry_type:'考勤',occurred_on:date,
       details:{status,note},status:'待审核'
     }).select('id,class_id,student_id,status,created_at').single();
-    if(error)throw error;return data;
+    if(error)throw error;return assertSubmittedAttendance(data,{classId,studentId});
   }
   // Read-only reconciliation after an interrupted write. RLS restricts result to
   // the requesting delegate's own submissions. No automatic second INSERT.
@@ -51,7 +52,7 @@ export function createSafeWorkflow(client) {
     if(action==='reject'&&!note.trim())throw Error('驳回必须说明原因');
     const {data,error}=await client.rpc('v7_review_attendance',{
       p_submission_id:submissionId,p_action:action,p_note:note.trim()
-    });if(error)throw error;return data;
+    });if(error)throw error;return assertReviewedAttendance(data,{submissionId,action});
   }
   async function verifyReview({classId,submissionId}){
     await user();assertUuid(classId);assertUuid(submissionId);
