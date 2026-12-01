@@ -17,6 +17,7 @@
 | --- | --- |
 | `V7_STAGING_URL` | 独立 Supabase 项目 HTTPS API 根地址 |
 | `V7_STAGING_EXPECTED_REF` | 项目 ref，必须与 URL 的子域名精确一致 |
+| `V7_STAGING_EXCLUDED_REFS` | 其他**现存非 V7 业务** Supabase 项目的 ref（20 位小写字母数字，以英文逗号分隔，不含 V7 正式班级管理项目）。只放在 GitHub Environment secrets，不提交公开代码；填写后任一项目匹配即拒绝连接 |
 | `V7_STAGING_PUBLISHABLE_KEY` | 测试项目浏览器可用 publishable/anon key，绝非 secret/service_role |
 | `V7_STAGING_CLASS_ID` | 虚构 A 班 UUID |
 | `V7_STAGING_OTHER_CLASS_ID` | 虚构 B 班 UUID |
@@ -31,7 +32,7 @@
 ## 防误连接保护
 
 - `V7_STAGING_MODE` 必须精确为 `READ_ONLY_SYNTHETIC`；只允许 `https://<20字符ref>.supabase.co/` 根地址。
-- 会强制排除目前现有的班级管理生产项目 ref `maqxyvqayilmibdrkmxu`，项目 URL、ref 与两个班级 UUID 必须匹配规则。
+- 强制排除当前班级管理正式项目，并通过 `V7_STAGING_EXCLUDED_REFS` 排除其他既有业务项目，防止误用报名或评审业务项目。项目 URL、ref 与两个班级 UUID 必须匹配规则；排除清单不填则停止。
 - 所有读取基于 Supabase Auth、RLS 和 `v7_cadre_roster` RPC 的实际响应，不使用 service_role，也不访问真实学生名单。
 - 验证脚本不包含 INSERT/UPDATE/DELETE/UPSERT、考勤审批 RPC 或自动补发请求；仅执行测试账号登录、只读访问及登出。
 - 本脚本是**登录与只读权限第一道验收**，即使打印 PARTIAL ACCEPTANCE PASS，也不能代替单独的写入/审核原子事务、用户权限撤销、手机实机、生产备份和正式发布审批。
