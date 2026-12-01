@@ -65,3 +65,17 @@ export function assertPositiveBusinessFixtures(summary,label,kinds){
  }
  return true;
 }
+
+/** Require a *real disabled* delegation, not merely an absent row. Otherwise
+ * the test can pass without proving that the same account was once a cadre.
+ * Read-only inspection; this helper never creates or changes a delegation.
+ */
+export function assertDisabledDelegationFixture(result,classId,userId){
+ if(!classId||!userId||result?.error||!Array.isArray(result?.data))
+  throw Error('停用干部授权记录不可核对，禁止宣称已验证权限撤销');
+ if(result.data.length!==1)throw Error('必须存在且只存在一条停用干部授权记录');
+ const row=result.data[0];
+ if(!row?.id||row.class_id!==classId||row.user_id!==userId||row.enabled!==false)
+  throw Error('测试账号没有与本班匹配的 enabled=false 停用记录');
+ return true;
+}
