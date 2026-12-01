@@ -63,6 +63,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/permission-transactions.sql
       - name: Race two independent approvals against one pending request
         run: bash tests/postgres/concurrent-review.sh
+      - name: Race two independent cadres inserting one pending attendance
+        run: bash tests/postgres/concurrent-submission.sh
       - name: Apply event case schema only in disposable PostgreSQL
         run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_event_cases_STAGING_ONLY.sql
       - name: Verify event owner/delegate assignment, feedback, review, history and RLS
