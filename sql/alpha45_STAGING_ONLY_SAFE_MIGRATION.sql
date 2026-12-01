@@ -110,6 +110,8 @@ as $fn$
 declare
  v_uid uuid := (select auth.uid());
  v_row public.cadre_submissions%rowtype;
+ v_lock_student uuid;
+ v_lock_day date;
  v_status text;
 begin
  if v_uid is null then raise exception '请先登录' using errcode='42501'; end if;
@@ -119,9 +121,30 @@ begin
  if char_length(coalesce(p_note,''))>500 then
    raise exception '审核备注超过500字' using errcode='22023';
  end if;
+ -- Peek at the source scope WITHOUT a row lock, then authorize. Acquire
+ -- the student/day advisory lock BEFORE SELECT FOR UPDATE: a cadre INSERT
+ -- locks student/day in its BEFORE trigger and later checks the unique
+ -- pending index, so reversing that order here risks a lock cycle.
+ select * into v_row from public.cadre_submissions where id=p_submission_id;
+ if not found then raise exception '申请不存在' using errcode='P0002'; end if;
+ if not exists (select 1 from public.classes c
+    where c.id=v_row.class_id and c.owner_id=v_uid) then
+   raise exception '当前账号无审核权限' using errcode='42501';
+ end if;
+ v_lock_student := v_row.student_id;
+ v_lock_day := v_row.occurred_on;
+ perform pg_catalog.pg_advisory_xact_lock(
+   pg_catalog.hashtextextended(v_lock_student::text || ':' || v_lock_day::text, 47117)
+ );
+ -- The row might have changed while waiting; never approve against a scope
+ -- different from the one whose student/day lock this transaction holds.
  select * into v_row
    from public.cadre_submissions where id=p_submission_id for update;
  if not found then raise exception '申请不存在' using errcode='P0002'; end if;
+ if v_row.student_id is distinct from v_lock_student
+    or v_row.occurred_on is distinct from v_lock_day then
+   raise exception '申请学生或日期在审核过程中发生变化，请刷新后重试' using errcode='23505';
+ end if;
  if not exists (select 1 from public.classes c
     where c.id=v_row.class_id and c.owner_id=v_uid) then
    raise exception '当前账号无审核权限' using errcode='42501';
@@ -146,13 +169,6 @@ begin
      where id=v_row.id;
    return jsonb_build_object('id',v_row.id,'status','已驳回','posted',false);
  end if;
- -- Serialize the final posting with every pending attendance INSERT for
- -- this same student/day. Both paths acquire exactly one identical key.
- -- Review holds its source row lock first; a competing pending INSERT either
- -- fails the pending unique index, or waits here and sees the committed post.
- perform pg_catalog.pg_advisory_xact_lock(
-   pg_catalog.hashtextextended(v_row.student_id::text || ':' || v_row.occurred_on::text, 47117)
- );
   v_status := v_row.details->>'status';
  if v_status is null or v_status not in ('出勤','迟到','缺勤','事假','病假') then
    raise exception '考勤状态缺失或不合法' using errcode='22023';
