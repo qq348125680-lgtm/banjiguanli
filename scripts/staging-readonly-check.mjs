@@ -3,7 +3,8 @@ import {createClient} from '@supabase/supabase-js';
 import {validateStagingReadOnlyTarget} from '../src/lib/staging-target-guard.mjs';
 import {createReadOnlyBridge} from '../src/lib/supabase-readonly-adapter.mjs';
 import {createSafeWorkflow} from '../src/lib/safe-workflow.mjs';
-import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents} from '../src/lib/staging-access-assertions.mjs';
+import {assertRestrictedRead,assertOwnedSubmissionRows,requireForeignSyntheticFixture,assertNoForeignRows,assertOwnerActiveStudents,assertRestrictedExactCount,assertPositiveBusinessFixtures} from '../src/lib/staging-access-assertions.mjs';
+import {CLASS_RECORDS,CLASS_RECORD_KINDS} from '../src/lib/class-records.mjs';
 import {schoolToday,addSchoolDays} from '../src/lib/case-deadline-model.mjs';
 import {verifySemesterBusinessCounts,SEMESTER_BUSINESS_KINDS} from '../src/lib/class-semester-business-summary.mjs';
 
@@ -128,7 +129,27 @@ try{
   const checked=verifySemesterBusinessCounts(raw,scope);
   assert.ok(checked.currentRosterCount>=2,'测试'+who+'班在读人数不足，不能确认六类统计范围');
   assert.deepEqual(Object.keys(checked.counts),[...SEMESTER_BUSINESS_KINDS],'六类学期统计缺项');
+  assertPositiveBusinessFixtures(checked,who+'班',SEMESTER_BUSINESS_KINDS);
  }
+ // Direct business-table queries bypass the UI guards and verify RLS itself.
+ // Each queried class has one or more positive synthetic rows in EVERY category.
+ const directNegative=[
+  ['A 班班主任读取 B 班',owner,bDirect.data,config.otherClassId],
+  ['A 班班干部读取 B 班',cadre,bDirect.data,config.otherClassId],
+  ['B 班班主任读取 A 班',outsider,ownerDirectStudents.data,config.classId],
+  ['匿名账号读取 A 班',anon,ownerDirectStudents.data,config.classId]
+ ];
+ for(const [label,client,students,cid] of directNegative){
+  const memberIds=students.map(row=>row.id);
+  for(const kind of CLASS_RECORD_KINDS){
+   const def=CLASS_RECORDS[kind];
+   let q=client.from(def.table).select('id',{head:true,count:'exact'})
+    .in('student_id',memberIds).gte(def.date,startOn).lte(def.date,through);
+   if(def.classScoped)q=q.eq('class_id',cid);
+   assertRestrictedExactCount(await q,label+' / '+kind);
+  }
+ }
+ console.log('PASS: A/B 班六类业务均有正向虚构样本；24 条跨班/匿名直接 HEAD 精确计数均受 RLS 限制');
  await assert.rejects(()=>cadreReader.classSemesterCountsForOwner(config.classId,startOn,through),'干部不能查看班主任的全班学期报表');
  await assert.rejects(()=>ownerReader.classSemesterCountsForOwner(config.otherClassId,startOn,through),'A 班班主任不能查看 B 班综合报表');
  await assert.rejects(()=>outsiderReader.classSemesterCountsForOwner(config.classId,startOn,through),'B 班班主任不能查看 A 班综合报表');
