@@ -24,6 +24,7 @@ export function verifySemesterBusinessCounts(raw,period){
  const keys=Object.keys(raw.counts);
  if(keys.length!==SEMESTER_BUSINESS_KINDS.length||keys.some(k=>!SEMESTER_BUSINESS_KINDS.includes(k)))
   throw Error('六类班务统计分类缺失或出现额外分类');
+ /** @type {Record<string,number>} */
  const counts={};
  for(const kind of SEMESTER_BUSINESS_KINDS){
   if(!Object.hasOwn(raw.counts,kind)||!validCount(raw.counts[kind]))
