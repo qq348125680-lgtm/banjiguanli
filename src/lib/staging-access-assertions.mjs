@@ -38,3 +38,30 @@ export function assertOwnerActiveStudents(result,classId){
  }
  return result.data.length;
 }
+
+
+/** PostgREST HEAD exact counts return data:null, unlike row-SELECT RLS tests.
+ * A null count is UNKNOWN, not zero. Unexpected HTTP errors are not a denial.
+ */
+export function assertRestrictedExactCount(result,label){
+ if(result?.error){
+  if(String(result.error.code)==='42501')return 'denied';
+  throw Error(label+'：直接计数失败，不能把其他错误当作 RLS 拒绝');
+ }
+ if(!Number.isSafeInteger(result?.count)||result.count<0)
+  throw Error(label+'：未返回精确统计数量，不能假定没有越权数据');
+ if(result.count!==0)throw Error(label+'：读取到不属于当前账号的业务记录，阻断上线');
+ return 'empty';
+}
+/** A negative RLS control is meaningful only if the legitimate owner sees
+ * at least one synthetic row of every category in the SAME date window.
+ */
+export function assertPositiveBusinessFixtures(summary,label,kinds){
+ if(!summary?.counts||!Array.isArray(kinds)||!kinds.length)
+  throw Error(label+'：六类虚构样本不完整');
+ for(const kind of kinds){
+  if(!Number.isSafeInteger(summary.counts[kind])||summary.counts[kind]<1)
+   throw Error(label+'：'+kind+'必须至少有一条最近日期的虚构记录，不能用空表通过 RLS 验收');
+ }
+ return true;
+}
