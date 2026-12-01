@@ -438,8 +438,12 @@ export default function App(){
    if(scopeRef.current!==`${pending.accountId}:${pending.classId}:${pending.day}`)return;
    if(hasConfirmedAttendance(records)){
     setSubmittedSession(prev=>markSubmissionConfirmed(prev,pending.studentId));
-    finishKnownWrite(browserSessionStorage(),'submit',{accountId:pending.accountId,classId:pending.classId,day:pending.day},pending.studentId);
+    const cleared=finishKnownWrite(browserSessionStorage(),'submit',{accountId:pending.accountId,classId:pending.classId,day:pending.day},pending.studentId);
     setRecoveryRevision(v=>v+1);
+    if(!cleared){
+     setProblem('服务器已确认存在本次考勤申请，但本机未确认操作标记清除失败；继续锁定重复提交。请检查浏览器存储后重新核对。');
+     return;
+    }
     setUncertainSubmit(null);
     const refreshed=await refreshAfterConfirmedWrite(()=>loadData());
     if(refreshed.ok)setFeedback('已在服务器查询到该学生本日的考勤申请；请到「我的提交记录」核对状态，不要再次提交。');
@@ -498,8 +502,14 @@ export default function App(){
    const record=await withReadDeadline(()=>bridges.writer.verifyReview({classId:pending.classId,submissionId:pending.id}));
    if(activeAccountId.current!==pending.accountId||classId!==pending.classId)return;
    if(record.status==='已通过'||record.status==='已驳回'){
-    finishKnownWrite(browserSessionStorage(),'review',{accountId:pending.accountId,classId:pending.classId},pending.id);
+    // verifyReview has independently checked the official attendance row
+    // for "已通过". The record alone is not proof of posting.
+    const cleared=finishKnownWrite(browserSessionStorage(),'review',{accountId:pending.accountId,classId:pending.classId},pending.id);
     setRecoveryRevision(v=>v+1);
+    if(!cleared){
+     setProblem('审核记录已核实，但本机未确认审核标记无法安全清除；继续锁定，切勿重复审批。');
+     return;
+    }
     setUncertainReview(null);
     const refreshed=await refreshAfterConfirmedWrite(()=>loadData());
     if(refreshed.ok)setFeedback('服务器已确认此申请状态：'+record.status+'。请核对实际记录，不要再次批准。');
