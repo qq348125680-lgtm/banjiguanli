@@ -55,3 +55,24 @@
 - **预迁移旧数据检查：** `sql/alpha45_PREFLIGHT_READONLY.sql` 新增 `pending_after_official_attendance` 只读统计。若旧数据已经出现已落库考勤与待审核申请并存，应停下检查并人工处理，**绝不自动删除原记录**。
 - **安全边界：** 多标签页之间的 `sessionStorage` 不共享，因此前端标记不是分布式锁。最终的并发保障仍是数据库待审核唯一索引和正式考勤唯一约束。新触发器还可阻止已经提交完成后的重复待审核登记，但并不等于已经验证了所有可能的同时“批准与新提交”交错时序。
 - **可追溯证据：** [465 项 Node 测试与构建](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382619)、[隔离 PostgreSQL 17 权限、并发、回滚与恢复](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46638382434)。这些是独立虚构测试环境的证据，不是 Supabase 真账号或学校正式数据库验收。
+
+## 2026-12-01：审批事务与新提交交错的实际并发验收
+
+前一轮的两种并发测试分别模拟“两个干部同时 INSERT”和“两个班主任审批同时执行”，但没有覆盖第三种跨操作竞争：**审批已经插入正式考勤、事务尚未提交时，另一个干部尝试新建同一学生/日期的待审核申请**。
+
+在没有统一锁时，干部 INSERT 的 BEFORE trigger 可能先看到“正式考勤不存在”，随后等待原待审核记录的唯一索引变更；等审批提交并把原申请改成已通过后，新申请可能成功插入，形成**已通过正式考勤＋新的待审核申请并存**。
+
+本轮修订仅针对 `sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql`（**尚未应用至任何 Supabase 项目**）：
+
+- 在干部考勤 INSERT 的触发器中：先取得按学生 UUID＋日期生成的 PostgreSQL `pg_advisory_xact_lock` 事务锁，再读取正式考勤是否存在；若已经落库，返回 `23505`，拒绝重复申请
+- 在班主任审批 RPC 中：先读取申请并核实班主任身份；随后取得同一学生／日期事务锁，再对申请 `SELECT FOR UPDATE`。如等待过程中学生或日期被改动，则拒绝处理，避免使用错误的锁
+- 两条路径采用一致的先加事务锁、后访问申请行的顺序，降低锁顺序相反导致死锁的风险；待审核唯一索引和正式考勤唯一约束继续作为不可省略的兜底
+- 新增 `tests/postgres/approve-submit-overlap.sh`：在临时 PostgreSQL 17 中故意让审批 RPC 已返回、事务保持未提交三秒，期间让另一名干部 INSERT，核查审批完成、插入被拒绝、最终“正式考勤 1 条／新待审核 0 条／已批准申请 1 条”；清理只涉及这次创建的虚构测试记录
+- 新增 `tests/approval-submission-lock.test.mjs`，防止未来开发时改回相反锁顺序，或删除关键并发演练
+
+**通过的 GitHub Actions 证据：**
+- [隔离 PostgreSQL 17 事务、真实并发、回滚、备份恢复](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647941501)
+- [467 项 Node 测试、TypeScript/Vite 构建和 HTTP 冒烟](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986215)
+- [无真实数据库、关闭写入的安全技术预览](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986339)
+
+**限制：** 上述数据库是 GitHub 临时独立 PostgreSQL，不是具有学校真实数据库结构与 Supabase Auth/JWT、API 限制、真实班主任干部账号的独立 Supabase 测试环境；尚不能据此打开正式业务写入。其他可能直接写入正式考勤、但未使用此事务锁的旧业务入口仍需在上线前单独评估并发兼容性。
