@@ -96,16 +96,25 @@ test('Alpha46 teacher review readback checks exact row and remains read-only',as
    const q={
     select(cols){filters.push(['select',cols]);return q},
     eq(k,v){filters.push(['eq',k,v]);return q},
-    async maybeSingle(){calls.push({table,filters});return {data:{id:sid,class_id:cid,status:'已通过',reviewed_at:'2026-11-28T00:00:00Z'},error:null}}
+    async maybeSingle(){
+     calls.push({table,filters});
+     if(table==='attendance')return {data:{student_id:sid,on_date:current,status:'迟到'},error:null};
+     return {data:{id:sid,class_id:cid,student_id:sid,entry_type:'考勤',
+      occurred_on:current,details:{status:'迟到'},status:'已通过',
+      reviewed_by:uid,reviewed_at:'2026-11-28T00:00:00Z'},error:null};
+    }
    };
    return q;
   }
  };
  const result=await createSafeWorkflow(client).verifyReview({classId:cid,submissionId:sid});
  assert.equal(result.status,'已通过');
- assert.equal(calls.length,1);assert.equal(calls[0].table,'cadre_submissions');
+ assert.equal(calls.length,2);assert.equal(calls[0].table,'cadre_submissions');
+ assert.equal(calls[1].table,'attendance');
  assert.ok(calls[0].filters.some(([op,k,v])=>op==='eq'&&k==='class_id'&&v===cid));
  assert.ok(calls[0].filters.some(([op,k,v])=>op==='eq'&&k==='id'&&v===sid));
+ assert.ok(calls[1].filters.some(([op,k,v])=>op==='eq'&&k==='student_id'&&v===sid));
+ assert.ok(calls[1].filters.some(([op,k,v])=>op==='eq'&&k==='on_date'&&v===current));
 });
 test('Alpha46 teacher review prevents repeated approval after ambiguous network result',()=>{
  const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
