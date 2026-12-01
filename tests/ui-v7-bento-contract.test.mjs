@@ -35,7 +35,7 @@ test('entry and review share reusable workflow UI without changing handler props
  assert.match(preview,/<WorkflowHeading mode="entry" preview/);
  assert.match(preview,/<WorkflowHeading mode="review" preview/);
  assert.match(workflow,/role="list" aria-label="操作流程提示"/);
- assert.match(entry,/submit=\{\(\)=>void submit\(\)\}/.source==='unused'?/never/:/p\.submit/);
+ assert.match(entry,/onClick=\{p\.submit\}/);
  assert.match(review,/p\.review\(i\.id,'approve'\)/);
  assert.match(entry,/!p\.completed\.includes\(p\.selected\)/);
  assert.match(review,/!p\.canWrite/);
