@@ -52,7 +52,7 @@ export function semesterReportText(className,period,stats){
  if(typeof className!=='string'||!className.trim()||!stats||!period)
   throw Error('学期总结内容不完整');
  const lines=[
-  className.trim()+'｜班主任学期事件跟进总结',
+  className.trim()+'｜班级学期综合工作总结 · 工单部分',
   '设定学期：'+period.start+' 至 '+period.end,
   '统计截至：'+period.through+'（学校时间）',
   '数据完成情况：已核对 '+period.monthsReported+' / 6 个月'+(period.complete?'（设定周期结束）':'（当前学期尚未结束）'),
@@ -64,7 +64,7 @@ export function semesterReportText(className,period,stats){
   '催办操作：'+stats.totalNudge+' 次',
   '退回补充：'+stats.totalReopen+' 次',
   '',
-  '二、六个月内各类新增工单',
+  '二、已统计月份各类新增工单',
   ...CASE_KINDS.map(k=>k+'：'+stats.created[k]+' 件'),
   '',
   '三、家校沟通工作跟进',
@@ -75,7 +75,7 @@ export function semesterReportText(className,period,stats){
   ...stats.monthly.map(v=>v.month+'：新增 '+v.newCases+' 件；结案操作 '+v.closeActions+' 次；家校跟进新增 '+v.familyNew+' 件'),
   '',
   '五、数据说明',
-  '本总结仅统计事件工单和对应处理历史，不代表全班考勤、请假、违纪、积分等原始台账的学期总数。',
+  '本节仅统计事件工单和对应处理历史，不能代表原始班务记录数量；六类班务按后续独立统计口径呈现。',
   '结案和催办均为操作次数，同一事件可能出现多次处理，不应直接计算完成率。',
   '本总结不含学生姓名、家长电话或沟通正文；学期未结束时，统计会随着业务发生继续变化。',
   '请班主任在正式提交前核对学校实际学期起止时间与原始业务台账。',
