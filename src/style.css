@@ -795,3 +795,172 @@
  body>.print-document.print-active .semester-print-gap{height:7pt}
  body>.print-document.print-active .semester-print-body{max-width:100%}
 }
+
+
+/* V7 UI Alpha 1 — polished campus B2B workspace.
+ * Scoped visual layer: no changes to existing permissions, forms, stores or
+ * print-only document layout. All decorative art is CSS, no remote assets. */
+:root{
+ --v7-blue:#4688ef;--v7-ink:#26344d;--v7-muted:#7c8da7;--v7-line:#e5ebf6;
+ --v7-shadow:0 10px 35px rgba(52,86,145,.055);
+}
+body{background:#f5f8fe;color:var(--v7-ink)}
+.shell{background:radial-gradient(circle at 88% 0%,#eaf2ff 0,transparent 32%),#f6f8fd}
+.sidebar{width:246px;background:rgba(255,255,255,.98);border-right:1px solid #e9eef7;padding:24px 13px 17px;box-shadow:3px 0 28px #365a9410}
+.brand{padding:5px 11px 25px;gap:12px}
+.brand-icon{background:linear-gradient(145deg,#73acff,#3979e5);border-radius:14px;box-shadow:0 10px 22px #518cff34}
+.brand strong{color:#283a58;font-size:17px;letter-spacing:-.4px}
+.brand small{color:#9aa9c0;letter-spacing:1.1px}
+.section-label{color:#9aa8bc;font-size:10px;padding:19px 14px 9px}
+.nav-link{color:#71839f;border:1px solid transparent;border-radius:12px;margin:3px 0;padding:12px 14px;transition:background .15s,border-color .15s,color .15s}
+.nav-link:hover{background:#f4f8ff;color:#3967a8}
+.nav-link.active{background:linear-gradient(100deg,#e9f1ff,#f3f7ff);color:#3476d8;border-color:#deebff;box-shadow:inset 3px 0 #4b8efa}
+.nav-link.active svg{stroke-width:2.5}
+.side-foot{border-top:1px solid #edf1f8;padding-top:11px}
+.sidebar-hint{background:#f5f8fd;color:#788aa7;font-size:11px;border:1px solid #edf2fa}
+.topbar{position:sticky;top:0;z-index:8;background:rgba(255,255,255,.91);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:#e9eef7;color:#7a8ba5;height:70px}
+.topbar strong{color:#304a71}
+.version{background:#ecf3ff;color:#4e7dce;font-weight:700}
+.icon-btn{border-radius:10px;min-width:40px;min-height:40px}
+.icon-btn:hover{background:#f1f6ff}
+.content{max-width:1450px;padding:29px clamp(19px,3.3vw,50px) 76px}
+.eyebrow{color:#72a0e8;letter-spacing:1.6px}
+.top-heading{margin-bottom:19px}
+.top-heading h1{color:#253856;font-size:27px;letter-spacing:-.7px}
+.top-heading p{color:#8190a7}
+.class-picker select{border-color:#dae5f4;background:#fff;box-shadow:0 4px 15px #3c62900a}
+.panel,.metric{border-color:#e5ebf5;box-shadow:var(--v7-shadow);border-radius:18px}
+.panel{padding:23px}
+.button{border-radius:11px;background:#4788ef;border-color:#4788ef;box-shadow:0 3px 10px #4a87dd18}
+.button.secondary{background:#f0f5fd;color:#4879c0;border-color:#e1e9f7;box-shadow:none}
+.button:hover:not(:disabled){filter:brightness(.98)}
+.notice{border-radius:12px}
+input,textarea,select{border-color:#dfe7f3}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #89b8ff;outline-offset:2px}
+.student-row,.record-item,.dossier-section{border-color:#e6edf8;box-shadow:0 4px 14px #4b78ad08}
+.student-row:hover,.record-item:hover{border-color:#c9dafa}
+.badge{font-weight:700}
+
+/* Shared overview, used by authorized workspace and safe no-data preview. */
+.bento-dashboard{display:grid;gap:18px;margin-bottom:20px;min-width:0}
+.bento-hero{isolation:isolate;min-height:258px;position:relative;display:flex;align-items:center;overflow:hidden;border:1px solid #ccdcfa;border-radius:23px;background:linear-gradient(112deg,#f6faff 0%,#ebf3ff 52%,#d6e7ff 100%);box-shadow:0 15px 42px #5692d91a;padding:31px clamp(23px,3.5vw,48px)}
+.bento-hero::before{content:"";position:absolute;z-index:-1;inset:-45% -9% auto 45%;height:230px;transform:rotate(-12deg);background:linear-gradient(90deg,#ffffff7d,#b9d7ff4d);border-radius:70px}
+.bento-hero::after{content:"";position:absolute;right:0;bottom:0;width:42%;height:55%;pointer-events:none;background:radial-gradient(ellipse at bottom right,#b8d6ff77,transparent 72%)}
+.bento-hero-copy{position:relative;z-index:2;width:min(65%,630px)}
+.bento-hero-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#3678d4;background:#ffffffa8;border:1px solid #ffffffcf;border-radius:100px;padding:7px 12px;font-size:11px;font-weight:750;letter-spacing:.45px}
+.bento-hero h2{color:#243a5c;font-size:clamp(27px,2.65vw,39px);line-height:1.24;letter-spacing:-1.1px;font-weight:800;margin:14px 0 12px}
+.bento-hero h2 span{color:#337de6}
+.bento-hero p{font-size:13px;line-height:1.85;color:#6a7e9a;margin:0;max-width:470px}
+.bento-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.bento-primary,.bento-subtle{display:inline-flex;justify-content:center;align-items:center;gap:10px;border-radius:11px;min-height:43px;padding:9px 19px;border:1px solid #ceddf3;font-size:13px;font-weight:750}
+.bento-primary{background:#4289ef;border-color:#4289ef;color:#fff;box-shadow:0 7px 17px #4689e543}
+.bento-subtle{background:#fff;color:#4e6e9f}
+.bento-hero-art{position:absolute;right:4.5%;top:5%;width:31%;height:92%;z-index:1;pointer-events:none}
+.bento-orb{position:absolute;border-radius:50%}
+.bento-orb-a{width:190px;height:190px;right:8%;top:11%;background:radial-gradient(circle at 33% 27%,#fefeff,#93bfff 85%);box-shadow:0 30px 50px #649de54f}
+.bento-orb-b{width:104px;height:104px;right:51%;bottom:5%;background:radial-gradient(circle at 30% 20%,#fff,#b4caff 79%);opacity:.75}
+.bento-floating{position:absolute;display:grid;place-items:center;color:#4388ef;background:linear-gradient(150deg,#fff,#e8f1ff);border:1px solid #ffffffc9;border-radius:23px;box-shadow:0 17px 33px #477fbb30;transform:rotate(-8deg)}
+.bento-floating-main{right:27%;top:22%;width:123px;height:116px}
+.bento-floating-main span{position:absolute;width:52px;height:4px;bottom:24px;border-radius:8px;background:#b2cdf5}
+.bento-floating-check{width:66px;height:67px;right:3%;top:18%;color:#27bd9b;transform:rotate(12deg)}
+.bento-floating-book{width:62px;height:62px;right:65%;bottom:8%;color:#8b7dea;transform:rotate(11deg)}
+.bento-hero-corner{position:absolute;right:24px;bottom:18px;font-size:10px;letter-spacing:1.4px;color:#79a3d8}
+.bento-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.bento-metric{min-width:0;min-height:152px;border-radius:18px;padding:18px 21px;position:relative;overflow:hidden;border:1px solid #e7edf7;background:#fff;box-shadow:var(--v7-shadow)}
+.bento-metric::before{content:"";position:absolute;right:-37px;top:-47px;width:130px;height:130px;border-radius:50%;opacity:.55}
+.bento-tone-blue::before{background:#e4f0ff}
+.bento-tone-orange::before{background:#fff0dd}
+.bento-tone-purple::before{background:#eeebff}
+.bento-metric-head{display:flex;align-items:center;justify-content:space-between;gap:9px;position:relative;color:#7487a3}
+.bento-metric-head span{font-size:12px;font-weight:700}
+.bento-tone-blue .bento-metric-head svg{color:#548fe6}
+.bento-tone-orange .bento-metric-head svg{color:#e5a344}
+.bento-tone-purple .bento-metric-head svg{color:#9b8bde}
+.bento-metric strong{display:block;margin:12px 0 8px;font-size:34px;line-height:1.16;letter-spacing:-1px;color:#253755;font-variant-numeric:tabular-nums}
+.bento-metric strong.bento-metric-role{font-size:24px;letter-spacing:-.2px;margin-top:17px}
+.bento-metric small{font-size:11px;color:#8997ab;line-height:1.5}
+.bento-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(285px,1fr);gap:16px;align-items:stretch}
+.bento-section{min-width:0;padding:24px;border-radius:19px;border:1px solid #e6edf7;background:#fff;box-shadow:var(--v7-shadow)}
+.bento-section-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:18px}
+.bento-section-head h3{font-size:17px;letter-spacing:-.35px;color:#2a3b57;margin:4px 0 5px}
+.bento-section-head p{font-size:12px;color:#93a0b3;line-height:1.55;margin:0}
+.bento-overline{font-size:10px;letter-spacing:1.2px;color:#7eaae7;font-weight:800}
+.bento-section-pill{background:#eef5ff;border-radius:999px;color:#6495d4;padding:7px 10px;font-size:11px;white-space:nowrap}
+.bento-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.bento-shortcut{display:flex;align-items:center;text-align:left;gap:11px;border:1px solid #e9eef7;background:linear-gradient(130deg,#fff,#fbfcff);border-radius:14px;padding:13px 12px;min-width:0;min-height:76px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.bento-shortcut:hover{transform:translateY(-2px);border-color:#cbdcf4;box-shadow:0 9px 20px #6189bc14}
+.bento-shortcut-icon{flex:0 0 43px;width:43px;height:43px;border-radius:12px;display:grid;place-items:center}
+.bento-shortcut-icon.tone-blue{background:#e9f2ff;color:#4688ed}
+.bento-shortcut-icon.tone-orange{background:#fff3e5;color:#eaa24a}
+.bento-shortcut-icon.tone-violet{background:#f0edff;color:#9079dc}
+.bento-shortcut-icon.tone-teal{background:#e7f9f5;color:#32b99b}
+.bento-shortcut-icon.tone-pink{background:#fff0f3;color:#db7f9f}
+.bento-shortcut-icon.tone-indigo{background:#eaf0ff;color:#6788d1}
+.bento-shortcut-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.bento-shortcut-copy strong{font-size:13px;color:#334662;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bento-shortcut-copy small{font-size:11px;color:#9aa7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bento-shortcut-arrow{flex:0 0 auto;color:#b3c1d6}
+.bento-focus-card{display:flex;align-items:flex-start;gap:11px;padding:14px 0;border-top:1px solid #eef2f8}
+.bento-focus-card strong{font-size:12px;color:#354a69}
+.bento-focus-card p{font-size:12px;color:#8696ac;line-height:1.8;margin:6px 0 0}
+.bento-focus-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;background:#e9f2ff;border-radius:11px;color:#5189e5}
+.bento-focus-icon-green{background:#e8faf2;color:#38b597}
+.bento-focus-foot{display:flex;align-items:center;gap:8px;padding:13px 12px;margin-top:15px;border-radius:12px;background:#f6f9ff;color:#7890b1;font-size:11px}
+.bento-secondary-preview{border:1px solid #e5edf7;background:#fff;border-radius:16px;padding:12px 17px}
+.bento-secondary-preview>summary{cursor:pointer;font-size:13px;color:#5876a3;font-weight:750;padding:7px 0;min-height:38px}
+.bento-secondary-preview>section{margin-top:12px}
+.safe-preview-banner{display:flex;align-items:flex-start;gap:9px;color:#627ca1;background:#f0f6ff}
+.safe-preview-banner svg{flex:0 0 auto;margin-top:3px}
+.entry-progress{background:linear-gradient(150deg,#f9fbff,#eff5ff);border-color:#e1eaf9;border-radius:17px}
+.entry-student-list button{border-color:#e0e9f5;border-radius:11px}
+.entry-student-list button.chosen{border-color:#5c9bf3;outline:2px solid #93bcfa;background:#f2f7ff}
+.review-digest{border-radius:15px}
+.review-actions{align-items:center}
+.attendance-mobile-status button{transition:background .15s,border-color .15s}
+@media(max-width:1120px){
+ .bento-dashboard-grid{grid-template-columns:1fr}
+ .bento-hero-art{right:1%;width:33%}
+}
+@media(max-width:700px){
+ .sidebar{z-index:15;width:min(85vw,280px)}
+ .topbar{height:59px;padding:0 14px}
+ .top-heading{margin-bottom:17px}
+ .content{padding:17px 12px calc(110px + env(safe-area-inset-bottom))}
+ .panel{padding:16px}
+ .bento-dashboard{gap:11px}
+ .bento-hero{min-height:235px;padding:23px 19px;border-radius:19px}
+ .bento-hero-copy{width:100%}
+ .bento-hero h2{font-size:29px}
+ .bento-hero p{font-size:12px;max-width:310px}
+ .bento-hero-art{opacity:.18;right:-46px;top:28px;width:210px}
+ .bento-hero-corner{display:none}
+ .bento-hero-actions{margin-top:18px}
+ .bento-primary,.bento-subtle{min-height:46px}
+ .bento-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .bento-metric{padding:13px;min-height:129px;border-radius:15px}
+ .bento-metric strong{font-size:28px;margin:10px 0 7px}
+ .bento-metric strong.bento-metric-role{font-size:20px}
+ .bento-metric:last-child{grid-column:1/-1;min-height:105px}
+ .bento-section{padding:16px;border-radius:16px}
+ .bento-section-head{margin-bottom:13px}
+ .bento-section-pill{display:none}
+ .bento-shortcuts{gap:9px}
+ .bento-shortcut{padding:12px 10px;gap:8px;min-height:75px}
+ .bento-shortcut-icon{width:37px;height:37px;flex-basis:37px;border-radius:10px}
+ .bento-shortcut-copy strong{font-size:12px}
+ .bento-shortcut-copy small{font-size:10px}
+ .bento-shortcut-arrow{display:none}
+ .bottom-nav{box-shadow:0 -8px 30px #426da011}
+}
+@media(max-width:380px){
+ .bento-shortcuts{grid-template-columns:1fr}
+ .bento-hero h2{font-size:25px}
+ .bento-hero-eyebrow{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .bento-shortcut,.nav-link,.sidebar,.attendance-mobile-status button{transition:none!important}
+ .bento-shortcut:hover{transform:none}
+}
+@media print{
+ .bento-dashboard,.bento-secondary-preview,.bento-hero{display:none!important}
+}
