@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSafeWorkflow} from '../src/lib/safe-workflow.mjs';
 import {uncertainWriteOutcome} from '../src/lib/domain.mjs';
+import {beginWriteIntent,finishKnownWrite,hasConfirmedAttendance} from '../src/lib/write-intent-guard.mjs';
+import {pendingMarkerKey} from '../src/lib/pending-write-marker.mjs';
 
 // In-memory isolated ledger is a deterministic unit/integration model,
 // NOT evidence that a real Supabase Auth/JWT/RLS/transaction has been tested.
@@ -141,4 +143,33 @@ test('revoked cadre fails server roster authorization before INSERT',async()=>{
  await assert.rejects(()=>h.cadre.submit(req),e=>e.code==='V7_PREFLIGHT_FAILED');
  assert.equal(h.state.insertAttempts,0);
  assert.equal(h.state.attendance.length,0);
+});
+
+test('write-ahead marker survives lost submission ACK until positive read-only reconciliation',async()=>{
+ const h=store(),values=new Map();
+ const memory={getItem:key=>values.get(key)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const scope={accountId:USERS.cadre,classId:CLASS,day:req.date};
+ const intent=beginWriteIntent(memory,'submit',scope,STUDENT);
+ assert.equal(intent.ok,true);
+ h.state.loseSubmitAck=true;
+ await assert.rejects(()=>h.cadre.submit(req),e=>e.code==='V7_OUTCOME_UNKNOWN');
+ assert.ok(memory.getItem(pendingMarkerKey('submit',scope)),'unknown outcome must NOT erase marker');
+ const verified=await h.cadre.verifySubmission({classId:CLASS,studentId:STUDENT,date:req.date});
+ assert.equal(hasConfirmedAttendance(verified),true);
+ assert.equal(finishKnownWrite(memory,'submit',scope,STUDENT),true);
+ assert.equal(memory.getItem(pendingMarkerKey('submit',scope)),null);
+ assert.equal(h.state.insertAttempts,1);
+});
+test('write-ahead review marker stays when RPC commits but receipt is unknown',async()=>{
+ const h=store(),values=new Map();
+ const memory={getItem:key=>values.get(key)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const pending=await h.cadre.submit(req),scope={accountId:USERS.owner,classId:CLASS};
+ assert.equal(beginWriteIntent(memory,'review',scope,pending.id).ok,true);
+ h.state.loseReviewAck=true;
+ await assert.rejects(()=>h.owner.review(pending.id,'approve','核实'),e=>e.code==='V7_OUTCOME_UNKNOWN');
+ assert.ok(memory.getItem(pendingMarkerKey('review',scope)));
+ assert.equal((await h.owner.verifyReview({classId:CLASS,submissionId:pending.id})).status,'已通过');
+ assert.equal(finishKnownWrite(memory,'review',scope,pending.id),true);
+ assert.equal(h.state.attendance.length,1);
+ assert.equal(h.state.reviewAttempts,1);
 });
