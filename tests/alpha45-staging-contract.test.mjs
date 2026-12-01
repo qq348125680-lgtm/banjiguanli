@@ -9,8 +9,8 @@ const uid='123e4567-e89b-42d3-a456-426614174002';
 function harness({roster=[{student_id:sid}],error=null}={}){
  const calls=[];const client={
   auth:{getUser:async()=>({data:{user:{id:uid}},error:null})},
-  rpc:async(name,args)=>{calls.push({kind:'rpc',name,args});return name==='v7_cadre_roster'?{data:roster,error}:{data:{posted:true},error:null}},
-  from:table=>({insert:payload=>({select:()=>({single:async()=>{calls.push({kind:'insert',table,payload});return {data:{id:'abc'},error:null}}})}),select:()=>{const q={eq:()=>q,order:()=>q,limit:async()=>({data:[],error:null})};return q}})
+  rpc:async(name,args)=>{calls.push({kind:'rpc',name,args});return name==='v7_cadre_roster'?{data:roster,error}:{data:{id:args.p_submission_id,status:'已通过',posted:true,attendance_status:'迟到'},error:null}},
+  from:table=>({insert:payload=>({select:()=>({single:async()=>{calls.push({kind:'insert',table,payload});return {data:{id:sid,class_id:cid,student_id:sid,status:'待审核'},error:null}}})}),select:()=>{const q={eq:()=>q,order:()=>q,limit:async()=>({data:[],error:null})};return q}})
  };
  return {calls,client,workflow:createSafeWorkflow(client)};
 }
