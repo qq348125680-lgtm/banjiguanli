@@ -14,6 +14,7 @@ const config=validateStagingReadOnlyTarget({
  mode:env.V7_STAGING_MODE,
  url:env.V7_STAGING_URL,
  expectedRef:env.V7_STAGING_EXPECTED_REF,
+ excludedRefs:env.V7_STAGING_EXCLUDED_REFS,
  publishableKey:env.V7_STAGING_PUBLISHABLE_KEY,
  classId:env.V7_STAGING_CLASS_ID,
  otherClassId:env.V7_STAGING_OTHER_CLASS_ID
