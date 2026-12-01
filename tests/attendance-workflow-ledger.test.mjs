@@ -16,7 +16,7 @@ const req={classId:CLASS,studentId:STUDENT,entryType:'考勤',
  date:'2026-11-28',status:'迟到',note:'虚构测试说明'};
 function store(){
  const state={submissions:[],attendance:[],insertAttempts:0,reviewAttempts:0,
-  grant:true,loseSubmitAck:false,loseReviewAck:false,next:1};
+  grant:true,loseSubmitAck:false,loseReviewAck:false,hideAttendance:false,wrongAttendanceStatus:false,attendanceReadFails:false,next:1};
  const err=code=>({data:null,error:{code,message:'synthetic server rejection'}});
  function client(role){
   const account=USERS[role];
@@ -64,11 +64,15 @@ function store(){
     }})}),
     select:()=> {
      const tests=[];
+     const rows=()=>table==='attendance'?(state.hideAttendance?[]:state.attendance.map(x=>({
+      ...x,status:state.wrongAttendanceStatus?'缺勤':x.status
+     }))):state.submissions;
      const q={
       eq:(field,value)=>{tests.push(x=>x[field]===value);return q},
       order:()=>q,
-      limit:async()=>({data:state.submissions.filter(x=>tests.every(f=>f(x))).slice(0,20),error:null}),
-      maybeSingle:async()=>({data:state.submissions.find(x=>tests.every(f=>f(x)))??null,error:null})
+      limit:async()=>({data:rows().filter(x=>tests.every(f=>f(x))).slice(0,20),error:null}),
+      maybeSingle:async()=>state.attendanceReadFails&&table==='attendance'
+       ?err('503'):{data:rows().find(x=>tests.every(f=>f(x)))??null,error:null}
      };
      return q;
     }
@@ -172,4 +176,35 @@ test('write-ahead review marker stays when RPC commits but receipt is unknown',a
  assert.equal(finishKnownWrite(memory,'review',scope,pending.id),true);
  assert.equal(h.state.attendance.length,1);
  assert.equal(h.state.reviewAttempts,1);
+});
+
+test('approved status without official attendance row cannot settle uncertain review',async()=>{
+ const h=store(),pending=await h.cadre.submit(req);
+ await h.owner.review(pending.id,'approve','核实');
+ h.state.hideAttendance=true;
+ await assert.rejects(()=>h.owner.verifyReview({classId:CLASS,submissionId:pending.id}),
+  e=>e.code==='V7_REVIEW_RECONCILIATION_UNKNOWN');
+ assert.equal(h.state.reviewAttempts,1,'read-only verification must not re-run approval');
+});
+test('different official attendance status blocks review reconciliation',async()=>{
+ const h=store(),pending=await h.cadre.submit(req);
+ await h.owner.review(pending.id,'approve','核实');
+ h.state.wrongAttendanceStatus=true;
+ await assert.rejects(()=>h.owner.verifyReview({classId:CLASS,submissionId:pending.id}),
+  e=>e.code==='V7_REVIEW_RECONCILIATION_UNKNOWN');
+ assert.equal(h.state.attendance.length,1);
+});
+test('official attendance read outage cannot be mistaken for successful review reconciliation',async()=>{
+ const h=store(),pending=await h.cadre.submit(req);
+ await h.owner.review(pending.id,'approve','核实');
+ h.state.attendanceReadFails=true;
+ await assert.rejects(()=>h.owner.verifyReview({classId:CLASS,submissionId:pending.id}),
+  e=>e.code==='503');
+ assert.equal(h.state.reviewAttempts,1);
+});
+test('rejected review can be reconciled without claiming there is no independent attendance',async()=>{
+ const h=store(),pending=await h.cadre.submit(req);
+ await h.owner.review(pending.id,'reject','虚构材料不一致');
+ h.state.attendanceReadFails=true;
+ assert.equal((await h.owner.verifyReview({classId:CLASS,submissionId:pending.id})).status,'已驳回');
 });
