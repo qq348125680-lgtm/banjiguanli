@@ -26,13 +26,14 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  const [verifiedDate,setVerifiedDate]=useState('');
  const [allBusy,setAllBusy]=useState(false),[allError,setAllError]=useState('');
  const allSeq=useRef(0);
- useEffect(()=>{allSeq.current++;setAllArchive(null);setVerifiedDate('');setAllError('');setAllBusy(false)},[kind,from,to,load]);
+ // Filters, owner-reader change and manual refresh must invalidate every cached bulk print.
+ useEffect(()=>{allSeq.current++;setAllArchive(null);setVerifiedDate('');setAllError('');setAllBusy(false)},[kind,from,to,load,revision]);
  const prepareFull=async()=>{
   if(allBusy||busy||!data||data.count===0)return;
   const token=++allSeq.current;
   setAllBusy(true);setAllArchive(null);setVerifiedDate('');setAllError('');
   try{
-   const result=await collectCompleteArchive(load,{kind,from,to});
+   const result=await withReadDeadline(()=>collectCompleteArchive(load,{kind,from,to}),45000);
    if(token===allSeq.current){setVerifiedDate(schoolToday());setAllArchive(result)}
   }catch(e){if(token===allSeq.current)setAllError(e instanceof Error?e.message:'完整档案读取失败');}
   finally{if(token===allSeq.current)setAllBusy(false)}
@@ -67,7 +68,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
   {busy&&<p className="muted" role="status">正在按条件读取服务器结案记录…</p>}
   {allBusy&&<p className="muted" role="status">正在两轮读取全部筛选页，核对记录数量、顺序与关键内容；完成前不会启用整批打印。</p>}
   {allError&&<p role="alert" className="notice error">{allError}</p>}
-  {allArchive&&<p className="muted" role="status">已对 {allArchive.pageCount} 页进行两轮核对，共 {allArchive.count} 条且无重复。可打印本次核对结果；筛选条件变化后需要重新核对。</p>}
+  {allArchive&&<p className="muted" role="status">已对 {allArchive.pageCount} 页进行两轮核对，共 {allArchive.count} 条且无重复。可打印本次核对结果；筛选或手动刷新后需要重新核对。</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
   {data&&<div className="closed-case-list">
    {data.items.map(item=><article className="closed-case-item" key={item.id}>
