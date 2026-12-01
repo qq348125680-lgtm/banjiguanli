@@ -10,6 +10,7 @@ export const SEMESTER_NOTE_FIELDS=Object.freeze([
 const LF=String.fromCharCode(10);
 export function validateSemesterNotes(notes){
  if(!notes||typeof notes!=='object'||Array.isArray(notes))throw Error('班主任补充说明无效');
+ /** @type {Record<string,string>} */
  const entries={};
  for(const field of SEMESTER_NOTE_FIELDS){
   const value=notes[field.key]??'';
