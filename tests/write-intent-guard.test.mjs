@@ -79,3 +79,33 @@ test('only confirmed attendance unlocks reconciliation; past rejection never doe
  assert.equal(hasConfirmedAttendance([old,{entry_type:'考勤',status:'待审核'}]),true);
  assert.equal(hasConfirmedAttendance([{entry_type:'考勤',status:'已通过'}]),true);
 });
+
+test('silent removeItem failure must NOT unlock another write',()=>{
+ const map=new Map();
+ const blocked={
+  getItem:k=>map.get(k)??null,
+  setItem:(k,v)=>map.set(k,v),
+  removeItem:()=>{} // Storage API returns normally but retains the record.
+ };
+ assert.equal(beginWriteIntent(blocked,'submit',scope,studentId).ok,true);
+ assert.equal(finishKnownWrite(blocked,'submit',scope,studentId),false);
+ assert.equal(loadPendingMarker(blocked,'submit',scope),studentId);
+ assert.equal(beginWriteIntent(blocked,'submit',scope,otherStudent).reason,'pending');
+});
+test('read-back failure after removeItem must leave the operation unresolved',()=>{
+ const map=new Map();let denyReadback=false;
+ const store={
+  getItem:k=>{if(denyReadback)throw Error('readback denied');return map.get(k)??null},
+  setItem:(k,v)=>map.set(k,v),
+  removeItem:k=>{map.delete(k);denyReadback=true}
+ };
+ assert.equal(beginWriteIntent(store,'review',scope,reviewId).ok,true);
+ assert.equal(finishKnownWrite(store,'review',scope,reviewId),false);
+});
+test('only verified missing key permits finishing a known operation',()=>{
+ const s=storage();
+ assert.equal(beginWriteIntent(s,'submit',scope,studentId).ok,true);
+ assert.equal(finishKnownWrite(s,'submit',scope,studentId),true);
+ assert.equal(s.getItem(pendingMarkerKey('submit',scope)),null);
+ assert.equal(beginWriteIntent(s,'submit',scope,otherStudent).ok,true);
+});
