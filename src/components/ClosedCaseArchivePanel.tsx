@@ -24,6 +24,8 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  const [page,setPage]=useState(1),[data,setData]=useState<ArchiveResult|null>(null);
  const [busy,setBusy]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0),seq=useRef(0);
  const [allArchive,setAllArchive]=useState<{items:ArchiveItem[];count:number;pageCount:number}|null>(null);
+ const archiveListRef=useRef<HTMLDivElement>(null);
+ const goPage=(next:number)=>{setPage(next);archiveListRef.current?.scrollIntoView({block:'start'});};
  const [verifiedDate,setVerifiedDate]=useState('');
  const [allBusy,setAllBusy]=useState(false),[allError,setAllError]=useState('');
  const allSeq=useRef(0);
@@ -71,7 +73,7 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
   {allError&&<p role="alert" className="notice error">{allError}</p>}
   {allArchive&&<p className="muted" role="status">已对 {allArchive.pageCount} 页进行两轮核对，共 {allArchive.count} 条且无重复。可打印本次核对结果；筛选或手动刷新后需要重新核对。</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
-  {data&&<div className="closed-case-list">
+  {data&&<div className="closed-case-list" ref={archiveListRef} tabIndex={-1}>
    {data.items.map(item=><article className="closed-case-item" key={item.id}>
     <div className="closed-case-item-head"><span className="event-type">{item.kind}</span><strong>{item.title}</strong><span className="event-state">已结案</span></div>
     <p className="muted">关联学生：{names.get(item.student_id)??'当前花名册外历史学生'} · 结案：{fmt(item.closed_at)}</p>
@@ -80,9 +82,9 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
    {data.items.length===0&&<div className="preview-empty">当前筛选条件下没有已结案工单。本页不会把读取失败显示成“没有记录”。</div>}
   </div>}
   <div className="record-pagination" aria-label="已结案工单分页">
-   <button type="button" disabled={busy||page<=1} onClick={()=>setPage(v=>v-1)}>上一页</button>
+   <button type="button" disabled={busy||page<=1} onClick={()=>goPage(Math.max(1,page-1))}>上一页</button>
    <span>第 {page} / {pages??'—'} 页</span>
-   <button type="button" disabled={busy||!data||page>=pages!} onClick={()=>setPage(v=>v+1)}>下一页</button>
+   <button type="button" disabled={busy||!data||page>=pages!} onClick={()=>goPage(page+1)}>下一页</button>
   </div>
   {data&&<PrintDocument id="print-archive-page">
    <h1>{className} · 已结案事件工单档案</h1>
