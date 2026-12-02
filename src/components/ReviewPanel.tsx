@@ -61,7 +61,7 @@ export function ReviewPanel(p:ReviewPanelProps){
     else p.review(i.id,'reject');
    }}>{currentConfirmation(i)?.action==='approve'?'确认批准并入账':'确认驳回'}</button>
   </div>
- </div>}}</article>)}</div>
+ </div>}</article>)}</div>
  {p.items.length===0&&!p.loading&&<p className="muted">当前筛选下无可见记录；如有加载错误，请以提示信息为准。</p>}
  <div className="pagination"><Button secondary disabled={p.page<=1||p.loading} onClick={()=>changePage(Math.max(1,p.page-1))}>上一页</Button><span>第 {p.page} 页 {pages?`/ 共 ${pages} 页`:''}</span><Button secondary disabled={p.loading||p.items.length<p.pageSize||(pages!==null&&p.page>=pages)} onClick={()=>changePage(p.page+1)}>下一页</Button></div></section>;
 }
