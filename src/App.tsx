@@ -77,6 +77,8 @@ export default function App(){
  const [dossierId,setDossierId]=useState('');
  const [studentTab,setStudentTab]=useState<'roster'|'organization'|'relations'|'guardians'>('roster');
  const [recordTab,setRecordTab]=useState<'activity'|'rules'|'events'|'cases'>('activity');
+ const [reportTab,setReportTab]=useState<'overview'|'week'|'month'|'semester'>('overview');
+ const [archiveTab,setArchiveTab]=useState<'closed'|'audit'>('closed');
  const [recordFocusKind,setRecordFocusKind]=useState('考勤');
  const [caseDraft,setCaseDraft]=useState<{studentId:string;kind:string;title:string;sourceRecordId?:string}|null>(null);
  const [caseStudentId,setCaseStudentId]=useState(''),[caseFocusId,setCaseFocusId]=useState(''),[caseFilterStatus,setCaseFilterStatus]=useState('全部');
@@ -613,8 +615,27 @@ export default function App(){
    {recordTab==='events'&&<EventCenterPanel key={`${user.id}:${classId}:events`} load={fetchEventFeed} owned={owned} onStudent={openEventStudent} onRecord={openEventRecord} onCreateCase={canWrite?openCaseFromEvent:undefined} onOpenCase={openExactCase} onRelations={openLinkedRelations} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>} 
    {recordTab==='rules'&&<PointRulesPanel key={`${user.id}:${classId}`} load={fetchPointRules}/>}
    {recordTab==='cases'&&<EventCaseBoard key={`${user.id}:${classId}:cases`} api={bridges!.cases} classId={classId} userId={user.id} owned={true} canWrite={canWrite} students={roster} onStudent={openEventStudent} initialDraft={caseDraft} initialStudentId={caseStudentId} initialCaseId={caseFocusId} initialStatus={caseFilterStatus}/>}</>)}
-  {view==='archive'&&owned&&<><ClosedCaseArchivePanel key={`${user.id}:${classId}:closed-cases`} load={fetchClosedCaseArchive} roster={roster} onOpen={openExactCase} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/><AuditPanel audits={audits} total={auditTotal} page={page} pageSize={pageSize} loading={loading} setPage={setPage} setPageSize={setPageSize}/></>}
- {view==='reports'&&<><ReportsPanel items={items} rosterCount={students.length} rosterLoaded={rosterLoaded} pendingCount={pendingCount} owned={owned} total={total} loading={loading} onReview={()=>selectView('review')}/>{owned&&<><ClassCaseOverviewPanel key={`${user.id}:${classId}:case-overview`} load={fetchClassCaseOverview} roster={roster} onStatus={openCasesByStatus} onOpenCases={()=>openCasesByStatus('全部')}/><WeeklyCaseReportPanel key={`${user.id}:${classId}:weekly-report`} load={fetchWeeklyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/><MonthlyCaseReportPanel key={`${user.id}:${classId}:monthly-report`} load={fetchMonthlyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/><SemesterCaseSummaryPanel key={`${user.id}:${classId}:semester-summary`} load={fetchMonthlyCaseReport} loadBusiness={fetchClassSemesterCounts} classId={classId} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/></>}</>}
+  {view==='archive'&&owned&&<>
+   <div className="v7-module-tabs" role="group" aria-label="资料归档二级导航">
+    <button type="button" aria-pressed={archiveTab==='closed'} className={archiveTab==='closed'?'active':''} onClick={()=>setArchiveTab('closed')}>结案工单档案</button>
+    <button type="button" aria-pressed={archiveTab==='audit'} className={archiveTab==='audit'?'active':''} onClick={()=>setArchiveTab('audit')}>操作审计记录</button>
+   </div>
+   {archiveTab==='closed'&&<ClosedCaseArchivePanel key={`${user.id}:${classId}:closed-cases`} load={fetchClosedCaseArchive} roster={roster} onOpen={openExactCase} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
+   {archiveTab==='audit'&&<AuditPanel audits={audits} total={auditTotal} page={page} pageSize={pageSize} loading={loading} setPage={setPage} setPageSize={setPageSize}/>}
+  </>}
+  {view==='reports'&&<>
+   <div className="v7-module-tabs" role="group" aria-label="班级报告二级导航">
+    <button type="button" aria-pressed={reportTab==='overview'} className={reportTab==='overview'?'active':''} onClick={()=>setReportTab('overview')}>数据概览</button>
+    {owned&&<button type="button" aria-pressed={reportTab==='week'} className={reportTab==='week'?'active':''} onClick={()=>setReportTab('week')}>周报</button>}
+    {owned&&<button type="button" aria-pressed={reportTab==='month'} className={reportTab==='month'?'active':''} onClick={()=>setReportTab('month')}>月报</button>}
+    {owned&&<button type="button" aria-pressed={reportTab==='semester'} className={reportTab==='semester'?'active':''} onClick={()=>setReportTab('semester')}>学期总结</button>}
+   </div>
+   {(!owned||reportTab==='overview')&&<ReportsPanel items={items} rosterCount={owned?students.length:roster.length} rosterLoaded={rosterLoaded} pendingCount={pendingCount} owned={owned} total={total} loading={loading} onReview={()=>selectView('review')}/>}
+   {owned&&reportTab==='overview'&&<ClassCaseOverviewPanel key={`${user.id}:${classId}:case-overview`} load={fetchClassCaseOverview} roster={roster} onStatus={openCasesByStatus} onOpenCases={()=>openCasesByStatus('全部')}/>}
+   {owned&&reportTab==='week'&&<WeeklyCaseReportPanel key={`${user.id}:${classId}:weekly-report`} load={fetchWeeklyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
+   {owned&&reportTab==='month'&&<MonthlyCaseReportPanel key={`${user.id}:${classId}:monthly-report`} load={fetchMonthlyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
+   {owned&&reportTab==='semester'&&<SemesterCaseSummaryPanel key={`${user.id}:${classId}:semester-summary`} load={fetchMonthlyCaseReport} loadBusiness={fetchClassSemesterCounts} classId={classId} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
+  </>}
   {view==='archive'&&!owned&&<section className="panel placeholder"><div className="placeholder-icon">✧</div><h2>工作档案</h2><p>当前身份无法读取全班操作记录。正式归档功能仍使用旧版系统。</p><Button onClick={()=>selectView('dashboard')} secondary>返回工作台</Button></section>}
  </>}</main><nav className="bottom-nav">{nav.slice(0,4).map(([key,label,Icon])=><button key={key} className={view===key?'active':''} onClick={()=>selectView(key)}><Icon size={20}/><small>{label}</small></button>)}</nav></div></div>
 }
