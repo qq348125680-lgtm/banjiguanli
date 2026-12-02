@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-01",
+  "as_of": "2026-12-02",
   "release_target": "智慧班级工作台 V7.0 最小可用正式版（班主任、班干部）",
   "disclaimer": "这是人工维护的验收台账，不是运行环境的自动认证，更不能据此自动启用生产写入。",
   "requirements": [
@@ -9,7 +9,7 @@
       "name": "Node 测试、TypeScript/Vite 构建和 HTTP 冒烟",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986215"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46791894995"
       ]
     },
     {
@@ -17,7 +17,7 @@
       "name": "无数据、无写入的安全技术预览",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46647986339"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46791756981"
       ]
     },
     {
@@ -32,7 +32,7 @@
       "id": "supabase_staging",
       "name": "独立 Supabase 测试环境与安全迁移",
       "status": "blocked",
-      "reason": "2026-12-01只读检查：现有已连接项目均属于真实业务，未发现独立V7测试项目；禁止把现有业务项目用于模拟迁移或测试",
+      "reason": "2026-12-02只读复核：当前连接的三个 Supabase 项目均为现有班级管理、专家评审或报名业务，没有独立 V7 测试项目；尚未进行隔离 Supabase Auth/RLS 四账号验收。为免误写生产数据，不自动创建可能计费的新项目，也不借用任何现有业务项目。",
       "evidence": []
     },
     {
