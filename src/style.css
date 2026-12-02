@@ -1423,3 +1423,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .v7-status-shell{border:none;background:transparent;padding:0}
 }
 @media print{.v7-status-shell{display:none!important}}
+
+/* V7 RC network write-lock: mobile and desktop share one unobtrusive state. */
+.v7-offline-inline{
+ display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;
+ border:1px solid #eddcb6;background:#fffaf0;color:#805e26;
+ border-radius:12px;padding:12px 14px;margin:12px 0;line-height:1.6;
+}
+.v7-offline-inline strong{font-size:13px;white-space:nowrap}
+.v7-offline-inline span{font-size:12px;flex:1;min-width:210px}
+@media(max-width:700px){
+ .v7-offline-inline{flex-direction:column;gap:3px;padding:11px 12px}
+ .v7-offline-inline span{min-width:0}
+}
