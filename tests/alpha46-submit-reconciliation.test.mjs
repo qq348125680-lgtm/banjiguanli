@@ -123,6 +123,7 @@ test('Alpha46 teacher review prevents repeated approval after ambiguous network 
  assert.match(app,/setUncertainReview\(\{accountId:account,classId:submittedClass,id\}\)/);
  assert.match(app,/await withUncertainWriteDeadline\(\(\)=>bridges.writer.review/);
  assert.match(app,/record.status==='已通过'\|\|record.status==='已驳回'/);
- assert.match(ui,/uncertainReviewId===i.id/);
+ assert.match(ui,/Boolean\(p\.uncertainReviewId\)/);
+  assert.match(ui,/\|\|p\.uncertainReviewId/);
  assert.match(ui,/核对审核结果/);
 });
