@@ -1197,3 +1197,29 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 }
 @media(prefers-reduced-motion:reduce){.v7-module-tabs button{transition:none}}
 @media print{.v7-module-banner,.v7-module-toolbar,.v7-module-tabs{display:none!important}}
+
+
+/* UI Alpha 4 — clear common routes, independently scrollable extended menu. */
+.sidebar>.v7-primary-navigation{flex:0 0 auto;min-height:auto;overflow:visible}
+.sidebar>.v7-secondary-navigation{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;margin-top:13px}
+.v7-more-nav-toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;flex:0 0 auto;min-height:43px;border:1px solid #e8eef8;border-radius:11px;padding:10px 13px;background:linear-gradient(100deg,#f8faff,#f2f6fd);color:#657d9e;font-size:12px;font-weight:750;text-align:left}
+.v7-more-nav-toggle:hover{border-color:#c9daf5;color:#4077be;background:#eef5ff}
+.v7-more-nav-toggle svg{transition:transform .16s ease}
+.v7-more-nav-toggle svg.rotated{transform:rotate(180deg)}
+.sidebar .v7-extra-navigation{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d8e3f4 transparent;padding:9px 0 6px}
+.v7-extra-navigation>.nav-link{font-size:12px;min-height:43px}
+.sidebar .v7-primary-navigation>.nav-link{min-height:44px}
+.sidebar .v7-primary-navigation>.nav-link:focus-visible,
+.sidebar .v7-extra-navigation>.nav-link:focus-visible,
+.v7-more-nav-toggle:focus-visible{outline:3px solid #8ab4f3;outline-offset:2px}
+@media(max-height:660px){
+ .sidebar>.v7-primary-navigation .nav-link{padding-top:10px;padding-bottom:10px}
+ .sidebar>.v7-secondary-navigation{margin-top:7px}
+}
+@media(max-width:700px){
+ .sidebar>.v7-secondary-navigation{min-height:60px}
+ .sidebar .v7-extra-navigation{max-height:38vh}
+ .v7-more-nav-toggle{min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){.v7-more-nav-toggle svg{transition:none}}
+@media print{.v7-secondary-navigation,.v7-primary-navigation{display:none!important}}
