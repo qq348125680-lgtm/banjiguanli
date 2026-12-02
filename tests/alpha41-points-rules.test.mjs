@@ -47,7 +47,7 @@ test('Alpha41 points rule UI is owner-only and never writes to production',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
  const app=read('../src/App.tsx');
  const panel=read('../src/components/PointRulesPanel.tsx');
- assert.match(app,/view==='records'&&\(!owned\?<><div className="student-center-tabs"/);
+ assert.match(app,/view==='records'&&!rcCorePilot&&\(!owned\?<><div className="student-center-tabs"/);
  assert.match(app,/recordTab!=='cases'&&<EventCenterPanel/);
  assert.match(app,/recordTab==='cases'&&<EventCaseBoard/);
  assert.match(app,/:<><div className="student-center-tabs"/);
