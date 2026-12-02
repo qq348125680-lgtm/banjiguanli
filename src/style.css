@@ -1125,3 +1125,75 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .dossier-panel .dossier-section{padding:13px}
 }
 @media print{.student-center-tabs{display:none!important}}
+
+
+/* V7 UI Alpha 3 — family / duty / cases / semester / archive.
+   No changes to underlying auth, server data, approval or print documents. */
+.v7-module-panel{padding:17px 21px 23px;min-width:0}
+.v7-module-banner{position:relative;isolation:isolate;overflow:hidden;border-radius:17px;border:1px solid #dfebfb;background:linear-gradient(112deg,#fafdff,#ecf4ff 70%,#dceaff);padding:22px 24px 16px;margin-bottom:18px}
+.v7-module-banner::after{content:"";position:absolute;right:-78px;top:-122px;width:262px;height:262px;border:33px solid #ffffff72;border-radius:50%;z-index:-1}
+.v7-module-family{background:linear-gradient(113deg,#fcffff,#edf9f8 70%,#dff4ee);border-color:#d7eee9}
+.v7-module-duty{background:linear-gradient(113deg,#fffefd,#fff5e8 72%,#ffebd7);border-color:#fae9d7}
+.v7-module-cases{background:linear-gradient(113deg,#fbfcff,#eef2ff 70%,#e2e7ff);border-color:#e1e6fa}
+.v7-module-semester{background:linear-gradient(113deg,#fdfcff,#f1edff 70%,#e8e0ff);border-color:#e6e1fa}
+.v7-module-archive{background:linear-gradient(113deg,#faffff,#eaf5fa 70%,#daedf7);border-color:#dbedf7}
+.v7-module-main{display:flex;align-items:center;gap:14px}
+.v7-module-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:16px;border:1px solid #ffffffdf;background:#ffffffce;box-shadow:0 8px 22px #588bb919;color:#4e91dc}
+.v7-module-family .v7-module-icon{color:#2cae9e}
+.v7-module-duty .v7-module-icon{color:#e3a550}
+.v7-module-cases .v7-module-icon{color:#847bd7}
+.v7-module-semester .v7-module-icon{color:#9575d9}
+.v7-module-archive .v7-module-icon{color:#3899bd}
+.v7-module-copy{min-width:0}
+.v7-module-overline{font-size:10px;letter-spacing:1.15px;font-weight:800;color:#759fd5}
+.v7-module-copy h2{font-size:21px;letter-spacing:-.4px;color:#2a4261;margin:5px 0 6px}
+.v7-module-copy p{margin:0;font-size:12px;line-height:1.75;color:#73859f}
+.v7-module-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.v7-module-meta{background:#ffffffaa;border:1px solid #ffffffbf;color:#6284b1;border-radius:10px;padding:6px 11px;font-size:11px;font-weight:750}
+.v7-module-privacy{display:flex;align-items:center;gap:6px;font-size:11px;color:#7893b3}
+.v7-module-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid #edf1f8}
+.v7-module-toolbar>span{font-size:12px;color:#7288a5;font-weight:750}
+.v7-module-tabs{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:1px 0 16px;padding:10px;border-radius:14px;border:1px solid #e7edf8;background:linear-gradient(130deg,#fff,#f7faff);box-shadow:0 5px 20px #4d79ad09}
+.v7-module-tabs button{border:1px solid transparent;border-radius:10px;min-height:43px;padding:10px 17px;background:transparent;color:#7185a0;font-weight:750;font-size:12px}
+.v7-module-tabs button:hover{background:#f0f5ff;color:#517cb8}
+.v7-module-tabs button.active,.v7-module-tabs button[aria-pressed=true]{color:#347ad6;border-color:#c8dcfa;background:#eaf3ff;box-shadow:0 4px 14px #5c8fc61b}
+.guardian-center.v7-module-panel>.muted{line-height:1.75}
+.guardian-center.v7-module-panel .guardian-create,.case-board.v7-module-panel .case-create{border:1px solid #e5edf9;background:linear-gradient(135deg,#fff,#f8fbff);border-radius:15px;padding:17px;margin-bottom:17px}
+.guardian-center.v7-module-panel .guardian-create>strong,.case-board.v7-module-panel .case-create>strong{color:#3d5d88;font-size:14px;display:block;margin-bottom:12px}
+.guardian-center.v7-module-panel .guardian-filter,.case-board.v7-module-panel .record-toolbar{border:1px solid #edf1f8;border-radius:13px;background:#fafcff;padding:13px;margin:14px 0}
+.guardian-center.v7-module-panel .guardian-row,.case-board.v7-module-panel .case-row,.closed-case-archive.v7-module-panel .closed-case-item{border-color:#e4ecf7;background:linear-gradient(135deg,#fff,#fcfdff);border-radius:14px;box-shadow:0 5px 17px #4c75aa0c}
+.guardian-center.v7-module-panel .guardian-phone{background:#f7faff;border-radius:10px}
+.case-board.v7-module-panel .case-list{display:grid;gap:12px}
+.duty-advisor.v7-duty-advisor{background:#fff;border:1px solid #e8edf7;border-radius:17px;padding:17px;box-shadow:0 6px 20px #4776ab0b}
+.v7-duty-advisor .v7-module-banner{margin:-1px -1px 16px}
+.v7-duty-advisor .duty-form{border:1px solid #e9eff8;border-radius:12px;background:#fcfdff;padding:12px}
+.v7-duty-advisor .duty-plan{border-color:#e6edf8;border-radius:14px}
+.v7-duty-advisor .duty-chip-list label{border-radius:9px}
+.closed-case-archive.v7-module-panel .archive-filter-row{padding:14px;border:1px solid #e8eef9;background:#f9fbff;border-radius:14px}
+.closed-case-archive.v7-module-panel .case-archive-shortcuts{border-bottom:1px solid #e9eff8;padding:10px 0 15px;margin-bottom:13px}
+.semester-case-summary.v7-module-panel .semester-toolbar{border-radius:14px;border:1px solid #e9edf8;background:#f9faff;padding:14px}
+.semester-case-summary.v7-module-panel .semester-month-breakdown{border-color:#e8eef8;border-radius:14px}
+.semester-case-summary.v7-module-panel .semester-notes-editor{border-color:#e8edf7;border-radius:15px}
+.family-followup-panel .family-followup-group{border-radius:13px;border-color:#e7edf8}
+@media(max-width:700px){
+ .v7-module-panel{padding:11px}
+ .v7-module-banner{padding:15px 13px 12px;margin-bottom:12px;border-radius:14px}
+ .v7-module-main{gap:10px}
+ .v7-module-icon{flex-basis:42px;width:42px;height:42px;border-radius:12px}
+ .v7-module-copy h2{font-size:18px}
+ .v7-module-copy p{font-size:11px}
+ .v7-module-footer{margin-top:12px}
+ .v7-module-toolbar{align-items:stretch}
+ .v7-module-toolbar .record-refresh{min-height:43px}
+ .v7-module-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:8px;gap:5px}
+ .v7-module-tabs button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:9px 13px}
+ .guardian-center.v7-module-panel .guardian-create,.case-board.v7-module-panel .case-create{padding:12px}
+ .guardian-center.v7-module-panel .guardian-filter,.case-board.v7-module-panel .record-toolbar{padding:10px}
+ .v7-duty-advisor{padding:11px}
+ .v7-duty-advisor .v7-module-banner{margin:0 0 12px}
+ .v7-duty-advisor .duty-form{padding:10px}
+ .closed-case-archive.v7-module-panel .archive-filter-row{padding:10px}
+ .semester-case-summary.v7-module-panel .semester-toolbar{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.v7-module-tabs button{transition:none}}
+@media print{.v7-module-banner,.v7-module-toolbar,.v7-module-tabs{display:none!important}}
