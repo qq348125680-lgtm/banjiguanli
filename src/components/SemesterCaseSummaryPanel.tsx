@@ -9,6 +9,7 @@ import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 import {verifySemesterBusinessCounts,semesterBusinessText,SEMESTER_BUSINESS_KINDS,semesterScopeKey} from '../lib/class-semester-business-summary.mjs';
 import {composeSemesterReport,semesterTrend,SEMESTER_NOTE_FIELDS} from '../lib/semester-report-editor.mjs';
 import {makeSemesterDraft,restoreSemesterDraft,MAX_SEMESTER_DRAFT_BYTES} from '../lib/semester-note-draft.mjs';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 
 type Stats=ReturnType<typeof summarizeSemester>;
 type BusinessRaw={startOn:string;endOn:string;currentRosterCount:number;counts:Record<string,number>};
@@ -82,8 +83,9 @@ export function SemesterCaseSummaryPanel({load,loadBusiness,className,classId}:P
   document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(href),1500);
  };
- return <section className="panel semester-case-summary" aria-label="班级学期综合工作总结">
-  <div className="panel-head"><div><h2>班级学期综合工作总结</h2><p>六类班务精确计数 + 事件工单操作统计 · 学期起始月可调整</p></div><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
+ return <section className="panel semester-case-summary v7-module-panel" aria-label="班级学期综合工作总结">
+  <WorkspaceModuleBanner module="semester" title="班级学期综合工作总结" description="六类班务精确计数与事件工单分月统计，人工总结与自动数据分开保存。" meta={busy?'正在核对真实记录':error?'统计尚未完成':ready?'数据已核验':'等待核对'}/>
+  <div className="v7-module-toolbar"><span>学期区间与报告操作</span><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>重新核对</button></div>
   <div className="semester-toolbar">
    <label>学期起始月份 <input type="month" value={startMonth} max={schoolMonth()} onChange={e=>{if(e.target.value&&e.target.value<=schoolMonth()){setTeacherNotes({});setStartMonth(e.target.value)}}}/></label>
    <span>设定区间 {period.start} 至 {period.end}</span>
