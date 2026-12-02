@@ -9,7 +9,7 @@
       "name": "Node 测试、TypeScript/Vite 构建和 HTTP 冒烟",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46791894995"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46823259666"
       ]
     },
     {
@@ -17,7 +17,7 @@
       "name": "无数据、无写入的安全技术预览",
       "status": "passed",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46791756981"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46823259666"
       ]
     },
     {
@@ -64,8 +64,9 @@
       "id": "recovery",
       "name": "真实登录环境下的备份恢复、断网与并发异常演练",
       "status": "not_tested",
-      "reason": "2026-12-02：临时本地真实 Supabase Auth 已模拟 POST/RPC 服务器成功提交后客户端丢失回执，分别恢复查询考勤申请与正式审批入账记录，重复操作被防护；并结合独立 PostgreSQL 并发及备份恢复自动测试。未做真实安卓飞行模式、断网前未到达服务器场景、账号故障恢复、独立云端备份及正式生产回退演练；此项保持待实测。",
+      "reason": "2026-12-02：临时本地真实 Supabase 已通过客户端回执丢失后的提交/审核恢复与两干部并发测试；本轮浏览器端增加断网停写、重联后授权核验、旧请求代际防护、未确认操作 localStorage 持久化及旧 sessionStorage 安全迁移。Node 单元测试、源码安全合同和安全 Pages 构建通过。尚未验证真实安卓/Windows 实机断网、浏览器崩溃与不同设备恢复、独立云端完整备份回退，正式发布门禁不满足。",
       "evidence": [
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46823259666",
         "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46818478939"
       ]
     },
@@ -73,7 +74,7 @@
       "id": "device_acceptance",
       "name": "班主任和班干部手机、电脑操作回归验收",
       "status": "not_tested",
-      "reason": "有响应式源码和预览构建，但缺少真实账号端到端实测",
+      "reason": "2026-12-02：同一离线安全状态已贯通考勤、审核及响应式反馈，移动端与桌面端共用业务逻辑；浏览器持久标记、联网核验在自动测试中通过。尚未完成真实安卓/Windows 浏览器现场触控、飞行模式、断网后网络切换、扫码/快捷键、电脑窗口回归，以及实际班主任和班干部账号验收。",
       "evidence": []
     },
     {
