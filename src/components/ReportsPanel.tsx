@@ -1,10 +1,10 @@
 import type {Submission} from '../lib/bridge';
 import {summarizeVisibleReviews} from '../lib/reports-summary.mjs';
 import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
-export function ReportsPanel({items,rosterCount,rosterLoaded,pendingCount,owned,total,loading,onReview}:{items:Submission[];rosterCount:number;rosterLoaded:boolean;pendingCount:number|null;owned:boolean;total:number|null;loading:boolean;onReview:()=>void}){
+export function ReportsPanel({items,rosterCount,rosterLoaded,pendingCount,owned,total,loading,onReview,preview=false}:{items:Submission[];rosterCount:number;rosterLoaded:boolean;pendingCount:number|null;owned:boolean;total:number|null;loading:boolean;onReview:()=>void;preview?:boolean}){
  const summary=summarizeVisibleReviews(items);
  return <section className="panel v7-reports-center" aria-label="数据分析">
-  <WorkspaceSectionHeading area="reports" title="数据分析总览" description="只展示已获授权的数据与本页统计；缺失的信息保持未知，不制造虚假趋势。" meta="授权内 · 只读分析"/>
+  <WorkspaceSectionHeading area="reports" preview={preview} title="数据分析总览" description="只展示已获授权的数据与本页统计；缺失的信息保持未知，不制造虚假趋势。" meta="授权内 · 只读分析"/>
   <div className="report-metrics">
    <div className="report-metric"><span>可见学生</span><strong>{rosterLoaded?rosterCount:'—'}</strong><small>{rosterLoaded?'当前授权班级':'数据未加载或读取失败'}</small></div>
    <div className="report-metric"><span>待审核申请</span><strong>{owned&&pendingCount!==null?pendingCount:'—'}</strong><small>{owned?'班主任权限 · 服务端计数':'不提供全班待审数据'}</small></div>
