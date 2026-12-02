@@ -1299,3 +1299,51 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 }
 @media(prefers-reduced-motion:reduce){.v7-entry-meter span{transition:none}}
 @media print{.v7-entry-compact,.v7-review-confirm{display:none!important}}
+
+
+/* UI Alpha 6 — small-screen long forms, why-disabled feedback, focused review.
+ * No changes to database calls, identity or existing authorization. */
+.v7-field-counter{display:block;margin-top:6px;text-align:right;font-size:11px;line-height:1.5;color:#7d90ac;font-weight:500}
+.v7-entry-readiness,.v7-inline-form-hint{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-radius:11px;border:1px solid #e5edf9;background:#f7faff;color:#61799e;font-size:12px;line-height:1.7;margin-top:11px;overflow-wrap:anywhere}
+.v7-readiness-dot{flex:0 0 8px;height:8px;width:8px;margin-top:6px;border-radius:50%;background:#e6a451}
+.v7-readiness-dot.is-ready{background:#36b995}
+.v7-review-note-field{min-width:0;display:flex;flex-direction:column;gap:1px}
+.v7-workflow-panel .review-actions .v7-review-note-field input{min-width:0;width:100%}
+.v7-review-confirm:focus{outline:3px solid #efbd73;outline-offset:3px}
+.v7-review-confirm{scroll-margin-top:98px;scroll-margin-bottom:105px}
+.v7-mobile-task-jump{display:none}
+#v7-guardian-results,#v7-guardian-create,
+#v7-case-results,#v7-case-create{scroll-margin-top:90px}
+@media(max-width:700px){
+ .v7-field-counter{font-size:12px}
+ .v7-workflow-panel .review-actions .v7-review-note-field{grid-column:1/-1}
+ .v7-workflow-panel .review-actions .v7-review-note-field input{min-height:48px}
+ .v7-review-confirm{scroll-margin-top:80px;scroll-margin-bottom:95px}
+ .v7-workflow-panel:has(.v7-entry-fields :is(input,select,textarea):focus)>.form-actions{
+  position:static;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none
+ }
+ .v7-workflow-panel .v7-entry-fields textarea{min-height:78px;resize:vertical}
+ .v7-workflow-panel .v7-entry-fields input,.v7-workflow-panel .v7-entry-fields select,
+ .v7-workflow-panel .v7-entry-fields textarea,
+ .guardian-center.v7-module-panel input,.guardian-center.v7-module-panel select,
+ .case-board.v7-module-panel input,.case-board.v7-module-panel select,
+ .guardian-center.v7-module-panel textarea,.case-board.v7-module-panel textarea{
+  min-height:45px;font-size:16px
+ }
+ .v7-mobile-task-jump{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 15px}
+ .v7-mobile-task-jump a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:45px;padding:9px;border:1px solid #dae7fa;border-radius:11px;background:#f2f7ff;color:#447fc4;text-decoration:none;font-size:12px;font-weight:750}
+ .v7-mobile-task-jump a:focus-visible{outline:3px solid #84aff2;outline-offset:2px}
+ .v7-inline-form-hint{font-size:12px;margin:8px 0 12px}
+ .case-board.v7-module-panel .case-form-grid,
+ .guardian-center.v7-module-panel .case-form-grid{grid-template-columns:1fr}
+ .case-board.v7-module-panel .case-create-actions,
+ .guardian-center.v7-module-panel .case-create-actions{display:grid;grid-template-columns:1fr;gap:9px}
+ .case-board.v7-module-panel .case-create-actions .button,
+ .guardian-center.v7-module-panel .case-create-actions .button{min-height:47px;white-space:normal}
+ .case-board.v7-module-panel .case-history,
+ .guardian-center.v7-module-panel .case-history{max-height:48vh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media print{
+ .v7-entry-readiness,.v7-inline-form-hint,.v7-mobile-task-jump,.v7-field-counter{display:none!important}
+ .case-board.v7-module-panel .case-history,.guardian-center.v7-module-panel .case-history{max-height:none;overflow:visible}
+}
