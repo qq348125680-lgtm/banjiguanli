@@ -1400,3 +1400,26 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .v7-status-shell{position:static;max-height:none;filter:none;margin-bottom:12px}
 }
 @media print{.v7-status-shell{display:none!important}}
+
+
+/* V7 UI reference refinement — calm B-end bento cards rather than alarm blocks.
+   Source visuals are design references, never embedded or redistributed. */
+.v7-operation-status{border-radius:16px;background:#fff;box-shadow:0 14px 34px #527cab17}
+.v7-operation-status.has-problem{background:linear-gradient(115deg,#ffffff,#fffaf5);border:1px solid #e6ebf4;border-left:3px solid #e4a862;color:#755c49}
+.v7-operation-status.is-pending{background:linear-gradient(110deg,#ffffff,#f3f7ff);border:1px solid #dce8f7;border-left:3px solid #528fec;color:#365b89}
+.v7-operation-status.is-success{background:linear-gradient(110deg,#ffffff,#f4fcf8);border:1px solid #dceee7;border-left:3px solid #46b493;color:#36745e}
+.v7-operation-status-top strong{font-weight:800;letter-spacing:-.15px}
+.v7-operation-status-actions button{border-radius:11px;box-shadow:0 4px 11px #4e77ac12}
+.v7-operation-status.is-pending .v7-operation-status-actions button{border-color:#d2e2f7;background:#edf5ff;color:#386da9}
+.v7-operation-status.is-pending .v7-operation-status-foot{color:#7189a8}
+.v7-operation-status.is-success .v7-operation-status-actions:empty{display:none}
+.v7-connectivity-warning{background:linear-gradient(120deg,#fff,#fff9f0);border-color:#f0dfc2;box-shadow:0 8px 24px #6b7f9d0c}
+@media(max-width:700px){
+ .v7-status-shell{max-height:min(30dvh,265px);border:1px solid #dfe9f642;background:#ffffffed;padding:5px;border-radius:17px}
+ .v7-operation-status,.v7-connectivity-warning{border-radius:12px;box-shadow:none}
+ .v7-operation-status-actions button{min-height:46px}
+}
+@media(max-height:550px) and (max-width:700px){
+ .v7-status-shell{border:none;background:transparent;padding:0}
+}
+@media print{.v7-status-shell{display:none!important}}
