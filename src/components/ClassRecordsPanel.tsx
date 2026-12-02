@@ -17,6 +17,8 @@ export function ClassRecordsPanel({load,initialKind='考勤'}:{load:Load;initial
  const queryKey=`${kind}:${page}:${pageSize}:${studentId}:${startOn}:${endOn}:${revision}`;
  const result=snapshot?.key===queryKey?snapshot.data:null;
  const seq=useRef(0);
+ const resultsRef=useRef<HTMLDivElement>(null);
+ const goPage=(next:number)=>{setPage(next);resultsRef.current?.scrollIntoView({block:'start'});};
  useEffect(()=>{
   const current=++seq.current;setBusy(true);setError('');setSnapshot(null);setRoster([]);
   withReadDeadline(()=>load(kind,page,pageSize,{studentId,startOn,endOn})).then(data=>{if(seq.current===current){setSnapshot({key:queryKey,data});setRoster(data.students)}})
@@ -52,7 +54,7 @@ export function ClassRecordsPanel({load,initialKind='考勤'}:{load:Load;initial
   {kind==='家校沟通'&&<p className="record-sensitive">家校沟通含敏感谈话内容，仅班主任授权查看；本入口禁用导出。请勿在公共场合投屏或转发截图。</p>}
   {error&&<p role="alert" className="notice error">{error}</p>}
   {!busy&&!error&&result?.items.length===0&&<p className="muted">当前筛选下没有可见记录；已归档学生的历史记录请在旧版核对。</p>}
-  <div className="record-list v7-record-list">{result?.items.map((record,i)=>{
+  <div className="record-list v7-record-list" ref={resultsRef} tabIndex={-1}>{result?.items.map((record,i)=>{
    const row=describeClassRecord(kind,record);
    const student=names.get(String(record.student_id??''))??'学生（未找到或已归档）';
    return <article className="record-item" key={String(record.id??i)}><div className="record-item-head"><strong>{student}</strong><time>{row.date}</time></div><p>{row.description}</p></article>;
@@ -60,7 +62,7 @@ export function ClassRecordsPanel({load,initialKind='考勤'}:{load:Load;initial
   {kind==='考勤'&&result&&<AttendanceDigestPanel key={`${queryKey}:attendance-digest`} records={result.items} students={result.students}/>}
   {kind==='值日'&&result&&<DutyAdvisorPanel key={`${queryKey}:duty-advisor`} records={result.items} students={result.students}/>}
   {result&&<RecordChecksPanel key={`${queryKey}:checks`} kind={kind} records={result.items} students={result.students}/>}
-  <div className="record-pagination" role="navigation" aria-label="班务记录分页"><button type="button" disabled={busy||page<=1} onClick={()=>setPage(v=>Math.max(1,v-1))}>上一页</button><span>第 {page} / {pages??'—'} 页</span><button type="button" disabled={busy||Boolean(error)||!result||(pages!==null&&page>=pages)||(!pages&&result.items.length<pageSize)} onClick={()=>setPage(v=>v+1)}>下一页</button></div>
+  <div className="record-pagination" role="navigation" aria-label="班务记录分页"><button type="button" disabled={busy||page<=1} onClick={()=>goPage(Math.max(1,page-1))}>上一页</button><span>第 {page} / {pages??'—'} 页</span><button type="button" disabled={busy||Boolean(error)||!result||(pages!==null&&page>=pages)||(!pages&&result.items.length<pageSize)} onClick={()=>goPage(page+1)}>下一页</button></div>
   <p className="muted">导出仅包含当前已加载页的姓名、日期及业务摘要，不包含身份证、电话等身份信息。新建、更改、审批仍在旧版正式系统操作。</p>
  </section>;
 }
