@@ -9,6 +9,7 @@ import {StudentsPanel} from './components/StudentsPanel';
 import {SafePreviewWorkspace} from './components/SafePreviewWorkspace';
 import {DashboardOverview} from './components/DashboardOverview';
 import {WorkspaceNavigation} from './components/WorkspaceNavigation';
+import {WorkspaceActionFeedback} from './components/WorkspaceActionFeedback';
 import {StudentDossierPanel} from './components/StudentDossierPanel';
 import {BulkGrowthReportPanel} from './components/BulkGrowthReportPanel';
 import {AuditPanel} from './components/AuditPanel';
@@ -564,6 +565,14 @@ export default function App(){
   if(item.kind==='submit')setDay(item.day!);
   selectView(item.kind==='submit'?'entry':'review');
  }
+ // The mobile feedback action must only expose a currently authorized,
+ // account- and class-matching marker. It ONLY navigates to the existing
+ // read-only reconciliation UI and never repeats the original write.
+ const activePendingReview=Boolean(user&&isAuthorizedClass&&owned&&uncertainReview
+  &&uncertainReview.accountId===user.id&&uncertainReview.classId===classId);
+ const activePendingSubmit=Boolean(user&&isAuthorizedClass&&uncertainSubmit
+  &&uncertainSubmit.accountId===user.id&&uncertainSubmit.classId===classId&&uncertainSubmit.day===day);
+ const pendingFeedbackKind=activePendingReview?'review':activePendingSubmit?'submit':null;
  const accountSnapshotPending=activeAccountId.current!==(user?.id??'');
  if(accountSnapshotPending)return <div className="auth-shell"><section className="auth-card"><h1>正在切换登录身份</h1><p>旧账号数据已暂时隐藏，正在重新确认当前账号的班级授权。</p></section></div>;
  // During a permission revalidation, do not render an old class roster or audit snapshot.
@@ -578,7 +587,19 @@ export default function App(){
  <div className="main"><header className="topbar"><button className="icon-btn hamburger" onClick={()=>setMobile(true)} aria-label="打开菜单"><Menu size={22}/></button><span>智慧班务 / <strong>{nav.find(x=>x[0]===view)?.[1]}</strong></span><div className="top-right"><span className="version">V7.0 · Alpha 47</span><button className="icon-btn" onClick={()=>void verifiedRefresh()} title="重新校验授权并刷新" aria-label="刷新数据"><RefreshCw size={18}/></button></div></header><main className="content"><div className="top-heading"><div><div className="eyebrow">CLASS WORKSPACE / 安全并行改造</div><h1>{nav.find(x=>x[0]===view)?.[1]}</h1><p>常用事项集中操作，数据按登录身份和班级权限展示。</p></div><label className="class-picker">当前班级<select value={classId} onChange={e=>{invalidateSelectedClass(authorizationSeq,requestSeq);setAuthorizationChecking(false);setLoading(false);setProblem('');loadedScopeRef.current='';setStudents([]);setRoster([]);setRosterLoaded(false);setItems([]);setTotal(null);setAudits([]);setAuditTotal(null);setPendingCount(null);setClassId(e.target.value);setPage(1);setSelected('');setSubmittedSession([])}}><option value="">请选择班级</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{delegated.map(c=><option key={c.class_id} value={c.class_id}>授权班级 · {c.duty||c.class_id.slice(0,8)}</option>)}</select></label></div>
  <div className="notice">当前为 Alpha 47 开发版本。{writesEnabled?'写入开关已开启：仍需先完成隔离环境的权限与事务验收。':'默认只读：正式提交和审批已锁定。'} {legacyNotice}</div>
  <RecoveryInbox items={recoveryQueue.items} unavailable={recoveryQueue.unavailable} truncated={recoveryQueue.truncated} classNames={recoveryClassNames} onLocate={locateRecovery}/>
- {problem&&<Message kind="error" message={problem}/>}{feedback&&<Message kind="success" message={feedback}/>}{loading&&<div className="muted loading" role="status">正在读取数据…</div>}
+ <WorkspaceActionFeedback problem={problem} feedback={feedback}
+  pendingKind={pendingFeedbackKind}
+  refreshing={loading||authorizationChecking}
+  onRefreshAuthorized={()=>void verifiedRefresh()}
+  onLocatePending={()=>{
+   if(activePendingReview&&uncertainReview)locateRecovery({
+    kind:'review',classId:uncertainReview.classId,day:null,id:uncertainReview.id
+   });
+   else if(activePendingSubmit&&uncertainSubmit)locateRecovery({
+    kind:'submit',classId:uncertainSubmit.classId,day:uncertainSubmit.day,id:uncertainSubmit.studentId
+   });
+  }}/>
+ {loading&&<div className="muted loading" role="status">正在读取数据…</div>}
  {!classId?<div className="panel"><h2>暂无可访问班级</h2><p className="muted">请确认班主任所有权或班干部授权状态；不要通过浏览器密钥绕过。</p><Button onClick={()=>void verifiedRefresh()} secondary>重新验证班级授权</Button></div>:<>
  {view==='dashboard'&&<><DashboardOverview
   className={classes.find(c=>c.id===classId)?.name??'授权班级'}
