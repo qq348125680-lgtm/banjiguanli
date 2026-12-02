@@ -59,15 +59,15 @@ function ephemeralMigratedFolder(){
  try{
   runCLI(cwd,['init']);
   const migrationDir=join(cwd,'supabase','migrations');
-  for(const [label,source] of [
-    ['v7_local_rc_baseline','tests/local-supabase/real-auth-schema.sql'],
-    ['v7_local_rc_alpha45','sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql']
-  ]){
-   runCLI(cwd,['migration','new',label]);
-   const candidates=readdirSync(migrationDir).filter(f=>f.endsWith('_'+label+'.sql'));
-   if(candidates.length!==1)throw Error('CLI 生成的本地迁移文件不唯一');
-   writeFileSync(join(migrationDir,candidates[0]),readOwnFile(source),'utf8');
-  }
+  // One CLI-generated migration avoids timestamp version collisions.
+  const label='v7_rc_disposable_schema';
+  runCLI(cwd,['migration','new',label]);
+  const candidates=readdirSync(migrationDir).filter(f=>f.endsWith('_'+label+'.sql'));
+  if(candidates.length!==1)throw Error('CLI 生成的本地迁移文件不唯一');
+  writeFileSync(join(migrationDir,candidates[0]),[
+    readOwnFile('tests/local-supabase/real-auth-schema.sql'),
+    readOwnFile('sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql')
+  ].join('\n\n'),'utf8');
   return cwd;
  }catch(e){rmSync(cwd,{recursive:true,force:true});throw e;}
 }
