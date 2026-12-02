@@ -29,9 +29,13 @@ test('feedback presentation distinguishes errors, successes and no-message state
 });
 test('user can only navigate to existing scoped reconciliation or read-only authorization checks',()=>{
  assert.match(component,/selectOperationFeedback\(\{problem,feedback,pendingKind\}\)/);
- assert.match(component,/window.addEventListener\('online',change\)/);
- assert.match(component,/window.addEventListener\('offline',change\)/);
- assert.match(component,/navigator.onLine===false/);
+ // Connectivity events now live in App so buttons and feedback share
+ // one authoritative state instead of disagreeing during an offline transition.
+ assert.match(app,/window.addEventListener\('online',update\)/);
+ assert.match(app,/window.addEventListener\('offline',update\)/);
+ assert.match(app,/navigator.onLine===false/);
+ assert.match(component,/offline:boolean/);
+ assert.match(app,/<WorkspaceActionFeedback offline=\{offline\}/);
  assert.match(component,/onClick=\{onLocatePending\}/);
  assert.match(component,/onClick=\{onRefreshAuthorized\}/);
  assert.match(component,/网络恢复不代表之前的提交或审批一定成功/);
