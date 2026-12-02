@@ -66,12 +66,14 @@ export default function App(){
  const [networkNeedsRevalidation,setNetworkNeedsRevalidation]=useState(
   ()=>typeof navigator!=='undefined'&&navigator.onLine===false
  );
+ // A stale verification from before a disconnect cannot unlock a later session.
+ const networkRevisionRef=useRef(0);
  useEffect(()=>{
   if(typeof window==='undefined')return;
   const update=()=>{
    const disconnected=window.navigator.onLine===false;
    setOffline(disconnected);
-   if(disconnected)setNetworkNeedsRevalidation(true);
+   if(disconnected){networkRevisionRef.current++;setNetworkNeedsRevalidation(true);}
   };
   window.addEventListener('online',update);
   window.addEventListener('offline',update);
@@ -367,6 +369,7 @@ export default function App(){
    setProblem('当前设备离线，不能核验班级授权；恢复网络后再点击重新核验。');return;
   }
   if(!bridges||!user)return;
+  const connectionRevision=networkRevisionRef.current;
   const requestedUser=user.id;
   const sequence=++authorizationSeq.current;
   ++requestSeq.current;
@@ -390,7 +393,7 @@ export default function App(){
     setProblem(wasRevoked?'班级授权已经变化，原有数据已清除；请重新验证新班级授权。':(decision.nextClassId?'已找到可访问的班级，正在读取其数据。':'当前账号没有可访问的班级。'));
    }else{
     const loaded=await loadData([...data.owned.map((c:ClassItem)=>c.id),...data.delegated.map((d:DelegateItem)=>d.class_id)]);
-    if(loaded&&window.navigator.onLine!==false)setNetworkNeedsRevalidation(false);
+    if(loaded&&window.navigator.onLine!==false&&connectionRevision===networkRevisionRef.current)setNetworkNeedsRevalidation(false);
    }
   }catch(e){
    if(sequence===authorizationSeq.current&&activeAccountId.current===requestedUser){
