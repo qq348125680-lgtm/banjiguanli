@@ -14,7 +14,7 @@ const sources=[
 test('all seven workbench routes still exist with primary and secondary grouping',()=>{
  for(const key of ["dashboard","students","entry","review","records","reports","archive"])
   assert.match(app,new RegExp("\\['"+key+"','"));
- assert.match(app,/<WorkspaceNavigation items=\{owned\?nav:nav\.filter\(\(\[key\]\)=>key!=='archive'\)\}/);
+ assert.match(app,/<WorkspaceNavigation items=\{pilotNav\(nav,owned,rcCorePilot\)\}/);
  assert.match(app,/onNavigate=\{selectView\} expanded=\{moreOpen\} onExpand=\{setMoreOpen\}/);
  assert.match(app,/nav\.slice\(4\)\.some\(\(\[key\]\)=>key===next\)/);
  assert.match(app,/nav\.slice\(0,4\)\.map/);
