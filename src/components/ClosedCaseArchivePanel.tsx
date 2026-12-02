@@ -7,6 +7,7 @@ import {reportProvenance,provenanceText} from '../lib/report-provenance.mjs';
 import {collectCompleteArchive,MAX_ARCHIVE_PRINT_ROWS} from '../lib/complete-case-archive.mjs';
 import {CASE_KINDS} from '../lib/event-case-api.mjs';
 import type {StudentItem} from '../lib/bridge';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 
 type ArchiveItem={id:string;class_id:string;student_id:string;kind:string;title:string;status:string;created_at:string;closed_at:string};
 type ArchiveResult={items:ArchiveItem[];count:number;page:number;pageSize:number};
@@ -49,9 +50,9 @@ export function ClosedCaseArchivePanel({load,roster,onOpen,className}:Props){
  const names=useMemo(()=>new Map(roster.map(s=>[s.id,s.name])),[roster]);
  const pages=data?Math.max(1,Math.ceil(data.count/10)):null;
  const archiveSource=allArchive?provenanceText(reportProvenance({type:'closed-archive',generatedOn:verifiedDate,scope:`${className} · ${kind} · ${from||'不限'} 至 ${to||'不限'} · 全部 ${allArchive.count} 条`,sources:['已授权结案工单分页记录','两轮页面内容一致性核对'],limitations:'打印件为核对时数据，非数据库事务快照；不包含工单全部处理流水。'})):'';
- return <section className="panel closed-case-archive" aria-label="班级结案工单档案">
-  <div className="panel-head"><div><h2>已结案事件档案</h2><p>直接查看原工单与处理流水 · 不复制、不隐藏原始历史</p></div>
-   <button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>刷新档案</button></div>
+ return <section className="panel closed-case-archive v7-module-panel" aria-label="班级结案工单档案">
+  <WorkspaceModuleBanner module="archive" title="已结案事件档案" description="按类别和结案日期查找原工单，查看完整处理流水；不复制和覆盖历史。" meta={busy?'正在核对档案':'原始记录 · 可核对打印'}/>
+  <div className="v7-module-toolbar"><span>归档检索与打印</span><button type="button" className="record-refresh" disabled={busy} onClick={()=>setRevision(v=>v+1)}>刷新档案</button></div>
   <div className="archive-filter-row">
    <label>事件类别 <select value={kind} onChange={e=>{setKind(e.target.value);setPage(1)}}><option>全部</option>{CASE_KINDS.map(x=><option key={x}>{x}</option>)}</select></label>
    <label>结案开始日期 <input type="date" value={from} max={to||undefined} onChange={e=>{setFrom(e.target.value);setPage(1)}}/></label>
