@@ -46,7 +46,7 @@ test('app isolates optional data loaders in core pilot and keeps authorization c
  assert.match(app,/view==='records'&&!rcCorePilot&&\(!owned\?/);
  assert.match(app,/owned&&!rcCorePilot&&reportTab==='semester'&&<SemesterCaseSummaryPanel/);
  assert.match(app,/view==='archive'&&!rcCorePilot&&owned&&<>/);
- assert.match(app,/const canWrite=writesEnabled&&!offline&&Boolean\(bridges\)/);
+ assert.match(app,/const canWrite=writesEnabled&&!offline&&!networkNeedsRevalidation&&Boolean\(bridges\)/);
  assert.match(app,/const moduleWrites=rcWriteScope\(/);
 });
 test('RC mode remains explicitly off by default and cannot enable any business writes',()=>{
