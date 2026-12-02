@@ -16,7 +16,8 @@
     "release:gate": "node scripts/release-gate.mjs --require-ready",
     "staging:readonly": "node scripts/staging-readonly-check.mjs",
     "release:pilot": "node scripts/release-gate.mjs --require-pilot",
-    "release:json": "node scripts/release-gate.mjs --json"
+    "release:json": "node scripts/release-gate.mjs --json",
+    "local:readonly": "node scripts/local-pilot-readonly-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.0",
