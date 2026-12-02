@@ -31,9 +31,9 @@ test('entry inputs are held during mutation and persist only on successful submi
  assert.match(app,/await withUncertainWriteDeadline\(\(\)=>bridges\.writer\.submit/);
  // A write-ahead recovery marker is persisted before network work, then
  // cleared only when the response is definitive, even after navigating away.
- assert.match(app,/beginWriteIntent\(browserSessionStorage\(\),'submit',intentScope,submittedStudent\)/);
+ assert.match(app,/beginWriteIntent\(browserDurablePendingStorage\(\),'submit',intentScope,submittedStudent\)/);
  assert.match(app,/await withUncertainWriteDeadline\(\(\)=>bridges\.writer\.submit/);
- assert.match(app,/finishKnownWrite\(browserSessionStorage\(\),'submit',intentScope,submittedStudent\)/);
+ assert.match(app,/finishKnownWrite\(browserDurablePendingStorage\(\),'submit',intentScope,submittedStudent\)/);
  assert.match(app,/setUncertainSubmit\(null\);setNote\(''\);setAttendance\('出勤'\)/);
  assert.match(entry,/p\.uncertainStudentId!==p\.selected/);
 });
