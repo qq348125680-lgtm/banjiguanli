@@ -48,9 +48,9 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "2026-12-02：临时本地 Supabase 真账号已通过考勤提交→班主任审批→正式考勤恰好一条、重复提交/重复审批拦截、跨班审批拒绝与驳回不入账；隔离 PostgreSQL 合约另有并发、回滚证据。仍缺独立云端、实际手机/Windows、真实断网恢复以及多干部现场操作验收；正式版门禁继续未满足。",
+      "reason": "2026-12-02：临时本地 Supabase 真实 Auth/E2E 已通过：干部提交→班主任审批→正式入账、驳回不入账、两名不同干部并发唯一入账、两个班主任登录会话并发审批唯一入账，以及回执丢失后的服务器只读核对。仍未完成独立云端测试环境、手机/Windows 实机流程、全量业务兼容与生产迁移验收；正式发布门禁不满足。",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46813922571"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46818478939"
       ]
     },
     {
@@ -64,8 +64,10 @@
       "id": "recovery",
       "name": "真实登录环境下的备份恢复、断网与并发异常演练",
       "status": "not_tested",
-      "reason": "已修复浏览器存储删除无报错却未真正清除操作标记的锁定风险，隔离 PostgreSQL 备份恢复和 Node 模拟断网核对已通过；仍需独立 Supabase 真账号、手机断网、停用后恢复及正式发布回退演练。",
-      "evidence": []
+      "reason": "2026-12-02：临时本地真实 Supabase Auth 已模拟 POST/RPC 服务器成功提交后客户端丢失回执，分别恢复查询考勤申请与正式审批入账记录，重复操作被防护；并结合独立 PostgreSQL 并发及备份恢复自动测试。未做真实安卓飞行模式、断网前未到达服务器场景、账号故障恢复、独立云端备份及正式生产回退演练；此项保持待实测。",
+      "evidence": [
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46818478939"
+      ]
     },
     {
       "id": "device_acceptance",
