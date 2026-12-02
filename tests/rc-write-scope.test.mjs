@@ -25,7 +25,7 @@ test('first real-account RC trial can opt into attendance without enabling optio
  });
 });
 test('React application passes per-feature write scope, not the global attendance flag',()=>{
- assert.match(app,/const canWrite=writesEnabled&&!offline&&Boolean\(bridges\)/);
+ assert.match(app,/const canWrite=writesEnabled&&!offline&&!networkNeedsRevalidation&&Boolean\(bridges\)/);
  assert.match(app,/caseOptIn:import\.meta\.env\.VITE_V7_ENABLE_CASE_WRITES==='true'/);
  assert.match(app,/guardianOptIn:import\.meta\.env\.VITE_V7_ENABLE_GUARDIAN_WRITES==='true'/);
  assert.equal((app.match(/<EventCaseBoard[^>]+canWrite=\{moduleWrites\.cases\}/g)||[]).length,2);
