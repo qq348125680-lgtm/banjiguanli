@@ -32,22 +32,26 @@
       "id": "supabase_staging",
       "name": "独立 Supabase 测试环境与安全迁移",
       "status": "blocked",
-      "reason": "2026-12-02只读复核：当前连接的三个 Supabase 项目均为现有班级管理、专家评审或报名业务，没有独立 V7 测试项目；尚未进行隔离 Supabase Auth/RLS 四账号验收。为免误写生产数据，不自动创建可能计费的新项目，也不借用任何现有业务项目。",
+      "reason": "2026-12-02：现有三个 Supabase 云端项目均承载其他业务，没有独立 V7 测试项目。新增的 GitHub Actions 仅使用临时本地 Supabase，不能代替独立云端迁移与验收；没有创建付费项目、迁移正式数据或触碰现有云端项目。",
       "evidence": []
     },
     {
       "id": "auth_rls",
       "name": "班主任与班干部真实测试账号登录、停用及跨班权限",
       "status": "not_tested",
-      "reason": "已新增4账号只读验收：A/B班主任、启用班干部、真实enabled=false停用干部，覆盖花名册RPC、六类业务30条直接RLS反向查询。尚未具备独立Supabase测试项目和虚构样本，也未执行真实登录或现场停用过渡验收。",
-      "evidence": []
+      "reason": "2026-12-02：GitHub Actions 临时本地 Supabase（真实 Auth JWT、PostgREST）已通过四账号、双虚构班级、正向学生样本、跨班/匿名/停用干部 RLS 与花名册 RPC。该结果仅是本地初步证据；独立云端 V7 测试项目、六类业务30条直接 RLS 负例及在线停用授权生效时延尚未实测。",
+      "evidence": [
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46813529997"
+      ]
     },
     {
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "已在临时 PostgreSQL 17 验证班主任审批事务与另一班干部同学生/日期INSERT交错：批准事务未提交期间INSERT被阻塞，随后因已落库正式考勤而拒绝；同时通过双干部并发、双审批并发、真实回滚及备份恢复。此证明仅限虚构临时数据库；独立 Supabase Auth/RLS 账号、手机断网、旧业务写入入口兼容与正式环境仍未验收。",
-      "evidence": []
+      "reason": "2026-12-02：临时本地 Supabase 真账号已通过考勤提交→班主任审批→正式考勤恰好一条、重复提交/重复审核拦截、跨班审批拒绝与驳回不入账；隔离 PostgreSQL 的并发、回滚测试也已通过。仍缺独立云端环境、真实手机/Windows 操作、断网及多干部现场联调；正式版门禁继续未满足。",
+      "evidence": [
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46813529997"
+      ]
     },
     {
       "id": "security_review",
