@@ -189,6 +189,117 @@ async function businessTransactionSmoke(status,accounts){
   const absent=await owner.from('attendance').select('id',{count:'exact',head:true})
     .eq('student_id',A_STUDENTS[1]).eq('on_date','2026-12-03');
   if(absent.error||absent.count!==0)throw Error('驳回申请错误地生成正式考勤');
+  // Simulate MOBILE RESPONSE LOSS only AFTER server commits the INSERT.
+  // A second authenticated read must recover the row. Never retry the write.
+  const lostSubmit=simulateLostSuccessfulResponseOnce({
+   path:'/rest/v1/cadre_submissions'
+  });
+  const lostCadre=createClient(status.url,status.key,{
+   ...clientOptions,global:{fetch:lostSubmit.fetch}
+  });
+  clients.push(lostCadre);
+  const lostCadreLogin=await lostCadre.auth.signInWithPassword({
+   email:accounts.CADRE.email,password:accounts.CADRE.password
+  });
+  if(lostCadreLogin.error)throw Error('模拟断网干部登录失败');
+  await expectUncertainOutcome(()=>createSafeWorkflow(lostCadre).submit({
+   classId:CLASS_A,studentId:A_STUDENTS[0],entryType:'考勤',
+   date:'2026-12-06',status:'迟到'
+  }),'考勤写入成功但回执丢失');
+  assert.equal(lostSubmit.lostCount,1,'未模拟到成功写入后的回执丢失');
+  const recoveredSubmit=await cadreFlow.verifySubmission({
+   classId:CLASS_A,studentId:A_STUDENTS[0],date:'2026-12-06'
+  });
+  assert.equal(recoveredSubmit.length,1,'断网回执丢失后必须核对到恰好一条服务器申请');
+  let noBlindRepeat=false;
+  try{await cadreFlow.submit({
+   classId:CLASS_A,studentId:A_STUDENTS[0],entryType:'考勤',
+   date:'2026-12-06',status:'迟到'
+  });}catch(e){noBlindRepeat=e.code==='V7_ALREADY_SUBMITTED';}
+  assert.equal(noBlindRepeat,true,'断网后盲目重试未被历史申请检查阻断');
+
+  // Same failure at the TEACHER approval RPC: response lost after the DB
+  // transaction commits. Validate both approval and official attendance.
+  const reviewTarget=await cadreFlow.submit({
+   classId:CLASS_A,studentId:A_STUDENTS[1],entryType:'考勤',
+   date:'2026-12-07',status:'病假'
+  });
+  const lostReview=simulateLostSuccessfulResponseOnce({
+   path:'/rest/v1/rpc/v7_review_attendance'
+  });
+  const lostOwner=createClient(status.url,status.key,{
+   ...clientOptions,global:{fetch:lostReview.fetch}
+  });
+  clients.push(lostOwner);
+  const lostOwnerLogin=await lostOwner.auth.signInWithPassword({
+   email:accounts.OWNER.email,password:accounts.OWNER.password
+  });
+  if(lostOwnerLogin.error)throw Error('模拟断网班主任登录失败');
+  await expectUncertainOutcome(()=>createSafeWorkflow(lostOwner)
+   .review(reviewTarget.id,'approve','虚构断网核对'),'审核已入账但回执丢失');
+  assert.equal(lostReview.lostCount,1,'未模拟到成功审批后的回执丢失');
+  const reviewRecovered=await ownerFlow.verifyReview({
+   classId:CLASS_A,submissionId:reviewTarget.id
+  });
+  assert.equal(reviewRecovered.status,'已通过','审批断网后无法确认正式入账');
+  const reviewOfficial=await owner.from('attendance').select('id',{count:'exact',head:true})
+   .eq('student_id',A_STUDENTS[1]).eq('on_date','2026-12-07');
+  if(reviewOfficial.error||reviewOfficial.count!==1)
+   throw Error('审批结果未知时正式考勤必须是恰好一条');
+  const reviewAgain=await owner.rpc('v7_review_attendance',{
+   p_submission_id:reviewTarget.id,p_action:'approve',p_note:'不得重复审批'
+  });
+  assert.equal(String(reviewAgain.error?.code),'23505','审批回执丢失后的再次操作未被数据库阻断');
+  console.log('PASS 服务器成功但手机丢失回执：考勤和审批均靠独立读取恢复，防止重复写入');
+
+  // REAL concurrent requests from TWO DISTINCT authenticated delegates.
+  // The unique pending attendance index must permit only one winner.
+  const simultaneous=await Promise.allSettled([
+   cadreFlow.submit({classId:CLASS_A,studentId:A_STUDENTS[1],
+    entryType:'考勤',date:'2026-12-08',status:'迟到'}),
+   peerFlow.submit({classId:CLASS_A,studentId:A_STUDENTS[1],
+    entryType:'考勤',date:'2026-12-08',status:'迟到'})
+  ]);
+  const wins=simultaneous.filter(x=>x.status==='fulfilled');
+  const losses=simultaneous.filter(x=>x.status==='rejected');
+  assert.equal(wins.length,1,'两名不同干部并发应当只有一条提交成功');
+  assert.equal(losses.length,1,'两名不同干部并发应当拒绝第二次提交');
+  assert.equal(String(losses[0].reason?.code),'23505','并发失败原因必须是唯一约束，不可冒充网络成功');
+  const pending=await owner.from('cadre_submissions')
+   .select('id',{count:'exact',head:true})
+   .eq('class_id',CLASS_A).eq('student_id',A_STUDENTS[1])
+   .eq('entry_type','考勤').eq('occurred_on','2026-12-08')
+   .eq('status','待审核');
+  if(pending.error||pending.count!==1)throw Error('两干部并发后待审核记录不是恰好一条');
+  await ownerFlow.review(wins[0].value.id,'approve','虚构双干部并发审核');
+  const official=await owner.from('attendance').select('id',{count:'exact',head:true})
+   .eq('student_id',A_STUDENTS[1]).eq('on_date','2026-12-08');
+  if(official.error||official.count!==1)throw Error('两干部并发审批后正式考勤数量错误');
+
+  // Two simultaneously signed-in owner sessions must not approve twice.
+  const peerPending=await peerFlow.submit({
+   classId:CLASS_A,studentId:A_STUDENTS[0],entryType:'考勤',
+   date:'2026-12-09',status:'出勤'
+  });
+  const secondOwner=open();
+  clients.push(secondOwner);
+  const secondOwnerLogin=await secondOwner.auth.signInWithPassword({
+   email:accounts.OWNER.email,password:accounts.OWNER.password
+  });
+  if(secondOwnerLogin.error)throw Error('第二浏览器班主任会话登录失败');
+  const ownerPair=await Promise.allSettled([
+   ownerFlow.review(peerPending.id,'approve','第一个审核会话'),
+   createSafeWorkflow(secondOwner).review(peerPending.id,'approve','第二个审核会话')
+  ]);
+  const approvalWinners=ownerPair.filter(x=>x.status==='fulfilled');
+  const approvalLosers=ownerPair.filter(x=>x.status==='rejected');
+  assert.equal(approvalWinners.length,1,'双会话审核只能成功一次');
+  assert.equal(approvalLosers.length,1,'双会话审核必须阻断第二次');
+  assert.equal(String(approvalLosers[0].reason?.code),'23505','重复审核必须被数据库拒绝');
+  const ownerPairPosted=await owner.from('attendance').select('id',{count:'exact',head:true})
+   .eq('student_id',A_STUDENTS[0]).eq('on_date','2026-12-09');
+  if(ownerPairPosted.error||ownerPairPosted.count!==1)throw Error('双会话审批后正式考勤数量错误');
+  console.log('PASS 两个真实干部账号并发、两个班主任会话并发均只能生成一条正式考勤');
   const forbidden=await revoked.rpc('v7_cadre_roster',{p_class_id:CLASS_A});
   assert.equal(String(forbidden.error?.code),'42501','停用干部仍可读取花名册');
 
