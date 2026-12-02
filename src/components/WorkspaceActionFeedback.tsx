@@ -33,7 +33,7 @@ export function WorkspaceActionFeedback({
     <p>先恢复网络，再只读核对申请状态。网络恢复不代表之前的提交或审批一定成功，请勿连续重试。</p>
    </div>
   </div>}
-  {status&&<section className={`v7-operation-status ${status.kind==='success'?'is-success':'has-problem'}`} role={status.kind==='success'?'status':'alert'}>
+  {status&&<section className={`v7-operation-status ${status.kind==='success'?'is-success':'has-problem'} ${status.kind==='pending'?'is-pending':''}`} role={status.kind==='success'?'status':'alert'}>
    <div className="v7-operation-status-top">
     {status.kind==='success'?<CheckCircle2 size={20} aria-hidden="true"/>:<AlertTriangle size={20} aria-hidden="true"/>}
     <div><strong>{status.title}</strong>
