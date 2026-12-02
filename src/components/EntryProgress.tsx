@@ -16,7 +16,7 @@ export function EntryProgress({roster,completed,selected,onSelect,loading}:{rost
  return <div className="entry-progress v7-entry-compact">
   <div className="entry-progress-head"><strong>连续登记助手</strong><span aria-live="polite">{done} / {total} 本次已提交 · {remaining.length} 尚未提交</span></div>
   <div className="v7-entry-meter" role="progressbar" aria-label="本次页面提交进度" aria-valuemin={0} aria-valuemax={total||1} aria-valuenow={done}><span style={{width:`${total?done/total*100:0}%`}}/></div>
-  <p>这里仅统计<strong>本次页面成功提交</strong>的申请，不是全班实际出勤或正式考勤；刷新、切换日期后会重置。</p>
+  <p>这里仅统计<strong>本次页面成功提交</strong>的申请，不是实际出勤统计，也不是正式考勤；刷新、切换日期后会重置。</p>
   <div className="v7-entry-active" role="status">
    <span className="v7-entry-active-icon"><Users size={18}/></span>
    <div><small>当前登记学生</small><strong>{active?active.name:'尚未选择学生'}</strong></div>
