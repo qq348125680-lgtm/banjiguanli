@@ -1004,3 +1004,90 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .v7-workflow-panel>.fields{padding:11px}
  .v7-workflow-panel .form-actions>.button{min-height:47px;width:100%}
 }
+
+
+/* V7 UI Alpha 2 — students, class records and honest sample analytics.
+   All styles are scoped to these pages; no print content or business logic. */
+.v7-student-center,.v7-records-center,.v7-reports-center{padding:17px 21px 23px}
+.v7-section-hero{position:relative;overflow:hidden;min-width:0;padding:23px 24px 17px;margin-bottom:20px;border-radius:17px;border:1px solid #dce9fa;background:linear-gradient(112deg,#f9fbff,#edf5ff 67%,#dceaff)}
+.v7-section-hero-records{background:linear-gradient(112deg,#fbfcff,#eff3ff 68%,#e5eaff);border-color:#e0e8fa}
+.v7-section-hero-reports{background:linear-gradient(112deg,#faffff,#ecf8fa 70%,#dff1fb);border-color:#dbedf3}
+.v7-section-hero::after{content:"";position:absolute;right:-70px;top:-110px;width:250px;height:250px;border-radius:50%;border:30px solid #ffffff73;pointer-events:none}
+.v7-section-hero-main{position:relative;z-index:1;display:flex;gap:15px;align-items:center}
+.v7-section-hero-icon{display:grid;place-items:center;flex:0 0 60px;width:60px;height:60px;border:1px solid #fff;border-radius:18px;background:#ffffffd9;color:#478ce9;box-shadow:0 10px 28px #4b87d219}
+.v7-section-hero-records .v7-section-hero-icon{color:#8e85db}
+.v7-section-hero-reports .v7-section-hero-icon{color:#34b5ae}
+.v7-section-hero-copy{min-width:0}
+.v7-section-overline{color:#7ca5e4;font-weight:800;letter-spacing:1.35px;font-size:10px}
+.v7-section-hero-records .v7-section-overline{color:#9088d3}
+.v7-section-hero-reports .v7-section-overline{color:#5fb7b5}
+.v7-section-hero h2{font-size:24px;letter-spacing:-.5px;color:#2b405f;margin:5px 0}
+.v7-section-hero p{color:#7186a3;font-size:12px;line-height:1.7;margin:0;max-width:690px}
+.v7-section-hero-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:17px;position:relative;z-index:1}
+.v7-section-hero-meta{display:inline-flex;align-items:center;min-height:28px;padding:5px 10px;border:1px solid #ffffffbf;border-radius:8px;background:#ffffffa6;color:#537eb6;font-size:12px;font-weight:750}
+.v7-section-hero-safe{display:inline-flex;gap:6px;align-items:center;color:#6f92b7;font-size:11px}
+.v7-student-center .v7-roster-toolbar-label,.v7-records-caption{display:flex;justify-content:space-between;align-items:center;gap:13px;flex-wrap:wrap;margin:3px 0 2px}
+.v7-roster-toolbar-label>span,.v7-records-caption>strong{display:inline-flex;align-items:center;gap:8px;color:#324b6c;font-size:13px;font-weight:760}
+.v7-roster-toolbar-label>small,.v7-records-caption>span{font-size:11px;color:#90a1b7}
+.v7-student-center .roster-controls{border:1px solid #e8eef7;background:#fbfcff;padding:10px 13px;border-radius:13px;margin:11px 0 18px}
+.v7-student-center .roster-controls .search{margin:0;max-width:490px;background:#fff}
+.v7-student-center .roster-controls input{background:transparent}
+.v7-student-center .student-grid{gap:12px}
+.v7-student-center .student-row{min-width:0;min-height:91px;border:1px solid #e8eff9;border-radius:15px;padding:13px;background:linear-gradient(138deg,#fff,#fcfdff);box-shadow:0 5px 16px #416da809;transition:border-color .16s,box-shadow .16s}
+.v7-student-center .student-row:hover,.v7-student-center .student-row.student-selected{border-color:#a5c7f7;box-shadow:0 9px 25px #5f93ca1c}
+.v7-student-center .avatar{flex:0 0 44px;width:44px;height:44px;background:linear-gradient(145deg,#edf5ff,#dfebff);color:#5685c7;border-radius:14px;font-size:17px}
+.v7-roster-identity{min-width:0;flex:1}
+.v7-roster-identity strong{color:#344b6c;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v7-roster-identity small{color:#94a3b7}
+.v7-student-center .student-open{margin:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;border-radius:10px;background:#eef5ff;color:#5385c6;border-color:#e2edfd;min-height:38px;font-size:11px;padding:8px 10px}
+.v7-student-center .roster-pagination{padding-top:14px;border-top:1px solid #edf1f8}
+.v7-student-center .roster-pagination button{background:#f2f7ff;border-color:#e3edf9;color:#4f7cb6}
+.v7-records-center .record-tabs{margin:12px 0 16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.v7-records-center .record-tabs button{border-radius:12px;min-height:48px;padding:9px 6px;font-size:12px;background:#f7f9fd;color:#7286a0;border-color:#e7edf6}
+.v7-records-center .record-tabs button.active{background:#eaf2ff;border-color:#b9d5fb;color:#377ddd;box-shadow:0 3px 12px #4585d01b}
+.v7-record-filters{background:#f9fbff;padding:15px;border:1px solid #e7edf7;border-radius:14px;margin:0 0 10px}
+.v7-record-filters label{font-weight:650;color:#677f9f}
+.v7-record-filters button{border-radius:11px}
+.v7-record-list .record-item{background:#fff;border:1px solid #e8eef8;box-shadow:0 4px 13px #4b7bb00c;border-radius:13px;padding:15px 17px}
+.v7-record-list .record-item:hover{border-color:#d1e1f8}
+.v7-records-center .record-toolbar{border-bottom:1px solid #edf2fa;padding:9px 1px 15px}
+.v7-records-center .record-sensitive{border-radius:12px}
+.v7-reports-center .report-metrics{gap:12px}
+.v7-reports-center .report-metric{border:1px solid #e7edf7;border-radius:16px;background:linear-gradient(135deg,#fafcff,#f1f6ff);padding:19px}
+.v7-reports-center .report-metric:nth-child(2){background:linear-gradient(135deg,#fffaf2,#fff4e8)}
+.v7-reports-center .report-metric:nth-child(3){background:linear-gradient(135deg,#f9f7ff,#f0efff)}
+.v7-reports-center .report-metric strong{font-size:31px;letter-spacing:-.6px;color:#314e7c}
+.v7-analytics-breakdown{border:1px solid #e9edf6;border-radius:16px;padding:22px;background:#fff}
+.v7-report-subheading{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.v7-report-subheading h3{font-size:17px;margin:5px 0 0;color:#2d405e}
+.v7-report-sample{border-radius:999px;background:#f0f6ff;padding:8px 11px;font-size:11px;color:#5c88bf}
+.v7-reports-center .report-status{grid-template-columns:72px minmax(0,1fr) 36px}
+.v7-reports-center .report-track{height:13px;background:#f1f4fa}
+.v7-reports-center .report-fill{background:linear-gradient(90deg,#78a9f1,#4388ec)}
+.v7-reports-center .report-status:nth-child(2) .report-fill{background:linear-gradient(90deg,#7cdbc3,#3bb79e)}
+.v7-reports-center .report-status:nth-child(3) .report-fill{background:linear-gradient(90deg,#f9c790,#f0a65c)}
+@media(max-width:1050px){.v7-records-center .record-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .v7-student-center,.v7-records-center,.v7-reports-center{padding:11px}
+ .v7-section-hero{padding:15px 13px;border-radius:14px;margin-bottom:12px}
+ .v7-section-hero-icon{flex-basis:46px;width:46px;height:46px;border-radius:13px}
+ .v7-section-hero-main{gap:10px}
+ .v7-section-hero h2{font-size:19px}
+ .v7-section-hero p{font-size:11px}
+ .v7-section-hero-foot{margin-top:12px}
+ .v7-student-center .roster-controls{padding:9px;gap:8px}
+ .v7-student-center .roster-controls .search{max-width:none}
+ .v7-student-center .student-row{min-height:74px}
+ .v7-student-center .student-grid{grid-template-columns:1fr}
+ .v7-student-center .student-open{min-height:42px}
+ .v7-records-center .record-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .v7-record-filters{grid-template-columns:1fr;padding:11px}
+ .v7-reports-center .report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v7-reports-center .report-metric:last-child{grid-column:1/-1}
+ .v7-reports-center .report-metric strong{font-size:25px}
+ .v7-analytics-breakdown{padding:13px}
+ .v7-reports-center .report-status{grid-template-columns:60px minmax(0,1fr) 27px;gap:8px}
+}
+@media(max-width:380px){.v7-reports-center .report-metrics{grid-template-columns:1fr}.v7-reports-center .report-metric:last-child{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.v7-student-center .student-row{transition:none}}
+@media print{.v7-section-hero,.v7-roster-toolbar-label,.v7-records-caption{display:none!important}}
