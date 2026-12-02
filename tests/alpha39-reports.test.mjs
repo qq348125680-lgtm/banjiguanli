@@ -20,5 +20,5 @@ test('Alpha39 report UI labels page-only statistics and avoids privileged export
  assert.match(panel,/不代表全班、整月或整学期/);
  assert.match(panel,/不提供敏感记录导出/);
  assert.match(app,/<ReportsPanel/);
- assert.match(app,/view==='archive'&&!owned/);
+ assert.match(app,/view==='archive'&&!rcCorePilot&&!owned/);
 });
