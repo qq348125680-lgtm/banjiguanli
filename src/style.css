@@ -1347,3 +1347,56 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
  .v7-entry-readiness,.v7-inline-form-hint,.v7-mobile-task-jump,.v7-field-counter{display:none!important}
  .case-board.v7-module-panel .case-history,.guardian-center.v7-module-panel .case-history{max-height:none;overflow:visible}
 }
+
+
+/* V7 UI Alpha 7 — foreground recovery feedback is visible near the action on
+   mobile. Read-only buttons never retry an uncertain write. */
+.v7-status-shell{display:grid;gap:9px;margin:0 0 17px;min-width:0}
+.v7-connectivity-warning,.v7-operation-status{
+ display:flex;gap:11px;align-items:flex-start;min-width:0;border:1px solid #e6eaf2;
+ border-radius:14px;padding:13px 15px;background:#fff;overflow-wrap:anywhere;
+ box-shadow:0 8px 25px #547dad12
+}
+.v7-connectivity-warning{background:#fffaf1;border-color:#f2d8a6;color:#a16e20}
+.v7-connectivity-warning>svg{flex:0 0 19px;margin-top:1px}
+.v7-connectivity-warning>div{min-width:0;flex:1}
+.v7-connectivity-warning strong,.v7-operation-status strong{font-size:13px;line-height:1.45}
+.v7-connectivity-warning p,.v7-operation-status p{font-size:12px;line-height:1.65;margin:4px 0 0}
+.v7-operation-status{display:block}
+.v7-operation-status.has-problem{background:linear-gradient(110deg,#fff9f5,#fffdfb);border-color:#f4d6be;color:#835934}
+.v7-operation-status.is-success{background:linear-gradient(110deg,#f3fbf8,#fff);border-color:#d6ecdf;color:#308265}
+.v7-operation-status-top{display:flex;align-items:flex-start;gap:10px}
+.v7-operation-status-top>svg{flex:0 0 20px;margin-top:1px}
+.v7-operation-status-top>div{flex:1;min-width:0}
+.v7-operation-status-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-start;margin:10px 0 0 30px}
+.v7-operation-status-actions:empty{display:none}
+.v7-operation-status-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+ border:1px solid #edd1b3;border-radius:10px;background:#fff;color:#886137;
+ padding:8px 12px;font-size:12px;font-weight:740
+}
+.v7-operation-status-actions button:disabled{opacity:.5;cursor:not-allowed}
+.v7-operation-status-foot{display:block;margin:9px 0 0 30px;color:#907b6a;font-size:11px;line-height:1.65}
+.v7-status-shell :is(button):focus-visible{outline:3px solid #86b5ed;outline-offset:2px}
+@media(max-width:700px){
+ .v7-status-shell{
+  position:fixed;z-index:13;left:11px;right:11px;
+  bottom:calc(76px + env(safe-area-inset-bottom));
+  margin:0;max-height:min(38dvh,335px);overflow:auto;overscroll-behavior:contain;
+  border-radius:15px;filter:drop-shadow(0 8px 20px #2b4e6c25)
+ }
+ .v7-connectivity-warning,.v7-operation-status{padding:11px 12px;border-radius:13px}
+ .v7-connectivity-warning p,.v7-operation-status p{font-size:12px}
+ .v7-operation-status-actions{margin-left:0;display:grid;grid-template-columns:1fr}
+ .v7-operation-status-actions button{min-height:45px}
+ .v7-operation-status-foot{margin-left:0}
+ /* An active virtual keyboard needs unobstructed inputs. A static error
+    notice in the document remains available after the keyboard closes. */
+ .content:has(:is(input,select,textarea):focus) .v7-status-shell{
+  position:static;max-height:none;overflow:visible;filter:none;margin-bottom:12px
+ }
+}
+@media(max-height:550px) and (max-width:700px){
+ .v7-status-shell{position:static;max-height:none;filter:none;margin-bottom:12px}
+}
+@media print{.v7-status-shell{display:none!important}}
