@@ -4,7 +4,7 @@ import {attendanceStatuses,canSubmitToRoster,isValidDate} from '../lib/domain.mj
 import {Button} from './Common';
 import {WorkflowHeading} from './WorkflowHeading';
 import {EntryProgress} from './EntryProgress';
-export type AttendanceEntryProps={roster:StudentItem[];completed:string[];uncertainStudentId:string|null;verifyUncertain:()=>void;selected:string;setSelected:(s:string)=>void;loading:boolean;busy:boolean;offline:boolean;day:string;setDay:(s:string)=>void;attendance:string;setAttendance:(s:string)=>void;note:string;setNote:(s:string)=>void;classId:string;owned:boolean;canSubmit:boolean;submit:()=>void};
+export type AttendanceEntryProps={roster:StudentItem[];completed:string[];uncertainStudentId:string|null;verifyUncertain:()=>void;selected:string;setSelected:(s:string)=>void;loading:boolean;busy:boolean;offline:boolean;recheckRequired:boolean;day:string;setDay:(s:string)=>void;attendance:string;setAttendance:(s:string)=>void;note:string;setNote:(s:string)=>void;classId:string;owned:boolean;canSubmit:boolean;submit:()=>void};
 export function AttendanceEntryPanel(p:AttendanceEntryProps){
  const formRef=useRef<HTMLDivElement>(null);
  const selectedAllowed=canSubmitToRoster({roster:p.roster,studentId:p.selected,classId:p.classId,owned:p.owned});
@@ -12,6 +12,7 @@ export function AttendanceEntryPanel(p:AttendanceEntryProps){
  const formHint=p.uncertainStudentId
   ?'上次提交结果尚未确认：请先核对服务器记录，暂停后续登记。'
   :p.offline?'当前设备离线：可以预填信息，但不得提交。恢复网络后先核对未确认记录。'
+  :p.recheckRequired?'网络恢复后尚未重新核验班级授权和记录，暂不能提交。'
   :p.busy?'正在处理申请，请勿重复点击。'
   :p.loading?'正在读取授权名单，请核对学生后继续。'
   :!p.selected?'请先选择一名学生。'
@@ -20,7 +21,7 @@ export function AttendanceEntryPanel(p:AttendanceEntryProps){
   :p.completed.includes(p.selected)?'该学生本次页面已成功提交，若需修改请先到审核中心核对。'
   :!p.canSubmit?'当前账号无提交权限，或正式写入尚未开放。'
   :'信息已填写，可提交班主任审核；提交不等于正式考勤入账。';
- const ready=p.canSubmit&&canSubmitToRoster({roster:p.roster,studentId:p.selected,classId:p.classId,owned:p.owned})&&isValidDate(p.day)&&!p.completed.includes(p.selected)&&p.uncertainStudentId!==p.selected&&!p.busy&&!p.offline;
+ const ready=p.canSubmit&&canSubmitToRoster({roster:p.roster,studentId:p.selected,classId:p.classId,owned:p.owned})&&isValidDate(p.day)&&!p.completed.includes(p.selected)&&p.uncertainStudentId!==p.selected&&!p.busy&&!p.offline&&!p.recheckRequired;
  // Never carry another student's free-text note or exceptional attendance
  // status into the next student's application.
  const selectStudent=(id:string)=>{
