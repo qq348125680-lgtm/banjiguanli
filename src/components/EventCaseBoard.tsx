@@ -144,11 +144,19 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
  };
  const pages=count===null?null:Math.max(1,Math.ceil(count/10));
  const today=schoolToday();
+ const createHint=uncertain?'上次创建结果尚未确认：先核对同一请求编号，请勿重复建立工单。'
+  :busyId?'正在处理事件工单，请勿重复点击。'
+  :!studentId?'请先选择关联学生。'
+  :title.trim().length<2?'请填写至少 2 个字的事件标题。'
+  :'资料已填写，可创建待分派工单；正式流转状态由服务器核对。';
  return <section className="panel case-board v7-module-panel" aria-label="事件工单协作">
   <WorkspaceModuleBanner module="cases" title="事件工单 · 协作闭环" description="创建、指派、反馈、复核与结案。原有事件记录和处理流水保持关联。" meta={loading?'读取中':count===null?'工单总数未知':count+' 条工单'}/>
+  <nav className="v7-mobile-task-jump" aria-label="事件工单快捷定位">
+   {canWrite&&<a href="#v7-case-create">新建工单</a>}<a href="#v7-case-results">查看工单列表</a>
+  </nav>
   <p className="muted">本模块与原考勤、积分记录分开保存；所有状态变化写入处理流水。只在已安装事件工单迁移的授权测试环境开放业务写入。</p>
   {(studentScope||caseScope)&&<div className="event-linked-scope"><span>{caseScope?'当前定位一个指定事件工单':'学生事件工单档案 · '+(names.get(studentScope)??'授权学生')}</span><button type="button" className="record-refresh" onClick={()=>{setStudentScope('');setCaseScope('');setPage(1);setFilter('全部')}}>查看全部工单</button></div>}
-  {canWrite&&<form className="case-create" onSubmit={e=>{e.preventDefault();void create()}}>
+  {canWrite&&<form id="v7-case-create" className="case-create" onSubmit={e=>{e.preventDefault();void create()}}>
    <strong>新建班级事件</strong>
    {sourceRecordId&&<div className="case-linked-source"><span><b>已选择原始{kind}记录</b> · 编号 {sourceRecordId.slice(0,8)}…，保存后将由数据库核对所属学生并防重复关联。</span><button className="record-refresh" type="button" disabled={Boolean(busyId)||uncertain} onClick={()=>{setSourceRecordId('');setRequestKey(newKey())}}>取消来源关联</button></div>}
    <div className="case-form-grid">
@@ -159,6 +167,7 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
     <label className="case-form-wide">事件标题<input required minLength={2} maxLength={80} disabled={Boolean(busyId)||uncertain} value={title} onChange={e=>setTitle(e.target.value)} placeholder="例如：课堂纪律需要跟进"/></label>
     <label className="case-form-wide">情况说明<textarea maxLength={1000} rows={2} disabled={Boolean(busyId)||uncertain} value={description} onChange={e=>setDescription(e.target.value)} placeholder="客观描述事实，暂不填写无关的家庭敏感信息"/></label>
    </div>
+   <div className="v7-inline-form-hint" role="status" aria-live="polite">{createHint}</div>
    <div className="case-create-actions"><button type="submit" className="button" disabled={Boolean(busyId)||uncertain||!studentId||title.trim().length<2}>{busyId==='create'?'正在创建…':'创建待分派工单'}</button>
     {uncertain&&<><button type="button" className="button secondary" disabled={Boolean(busyId)} onClick={()=>void verify()}>核对本次请求</button><button type="button" className="button secondary" disabled={Boolean(busyId)} onClick={()=>void create()}>按原编号重试</button></>}
    </div>
@@ -168,7 +177,7 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
   {candidateError&&<p className="notice error" role="status">{candidateError}</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
   {notice&&<p className="notice success" role="status">{notice}</p>}
-  <div className="case-list" ref={caseListRef} tabIndex={-1}>{cases.map(row=>{
+  <div id="v7-case-results" className="case-list" ref={caseListRef} tabIndex={-1}>{cases.map(row=>{
    const isOwner=owned;
    const canAssign=canWrite&&isOwner&&['待分派','处理中','待复核'].includes(row.status);
    const canReply=canWrite&&row.status==='处理中'&&row.assigned_to===userId;
