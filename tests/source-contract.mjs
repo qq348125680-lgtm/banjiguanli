@@ -32,11 +32,11 @@ assert.match(app,/canWrite=\{canWrite&&!Boolean\(uncertainReview/);
 assert.match(app,/if\(uncertainReview&&uncertainReview\.accountId===user\?\.id/);
 console.log('Alpha47 unresolved write scope guard: 4 assertions PASS');
 
-// Alpha 47: record identifiers in session storage BEFORE an async write can be interrupted.
-assert.match(app,/beginWriteIntent\(browserSessionStorage\(\),'submit'/);
-assert.match(app,/beginWriteIntent\(browserSessionStorage\(\),'review'/);
-assert.match(app,/finishKnownWrite\(browserSessionStorage\(\),'submit'/);
-assert.match(app,/finishKnownWrite\(browserSessionStorage\(\),'review'/);
+// V7 RC: persist scoped identifiers in durable browser storage BEFORE any write; migrate legacy session markers safely.
+assert.match(app,/beginWriteIntent\(browserDurablePendingStorage\(\),'submit'/);
+assert.match(app,/beginWriteIntent\(browserDurablePendingStorage\(\),'review'/);
+assert.match(app,/finishKnownWrite\(browserDurablePendingStorage\(\),'submit'/);
+assert.match(app,/finishKnownWrite\(browserDurablePendingStorage\(\),'review'/);
 assert.match(app,/hasConfirmedAttendance\(records\)/);
 assert.doesNotMatch(app,/savePendingMarker\(/);
 console.log('Alpha47 pre-write intent and rejected-history contracts: 6 assertions PASS');
@@ -64,15 +64,15 @@ assert.match(pagesWorkflow,/npm run preflight:offline/);
 console.log('Alpha47 double write gate and public preview guard: 4 assertions PASS');
 
 
-// Alpha47 recovery: authorized-only, cross-scope navigation with stale marker inspection.
+// V7 RC durable recovery: account-authorized navigation and stale marker inspection after restart.
 const index=fs.readFileSync(new URL('../src/lib/pending-marker-index.mjs',import.meta.url),'utf8');
 const guard=fs.readFileSync(new URL('../src/lib/write-intent-guard.mjs',import.meta.url),'utf8');
 const inbox=fs.readFileSync(new URL('../src/components/RecoveryInbox.tsx',import.meta.url),'utf8');
-assert.match(app,/listAuthorizedPendingMarkers\(browserSessionStorage\(\),user\.id,authorizedClassIds\)/);
+assert.match(app,/listAuthorizedPendingMarkers\(browserDurablePendingStorage\(\),user\.id,authorizedClassIds\)/);
 assert.match(app,/<RecoveryInbox items=\{recoveryQueue\.items\}/);
 assert.match(app,/function locateRecovery\(/);
-assert.match(app,/inspectPendingMarker\(browserSessionStorage\(\),'submit'/);
-assert.match(app,/inspectPendingMarker\(browserSessionStorage\(\),'review'/);
+assert.match(app,/inspectPendingMarker\(browserDurablePendingStorage\(\),'submit'/);
+assert.match(app,/inspectPendingMarker\(browserDurablePendingStorage\(\),'review'/);
 assert.match(index,/account!==accountId\|\|!authorized\.has\(classId\)/);
 assert.match(guard,/inspectPendingMarker\(storage,kind,scope\)\.id!==id/);
 assert.match(inbox,/标记异常，需人工核对/);
