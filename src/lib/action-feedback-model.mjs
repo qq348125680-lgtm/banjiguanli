@@ -1,4 +1,8 @@
-/** Presentation only: prioritizes an unresolved write over an old success notice. */
+/**
+ * Presentation only: prioritizes an unresolved write over an old success.
+ * @param {{problem?:string,feedback?:string,pendingKind?:'submit'|'review'|null}} [input]
+ * @returns {{kind:'pending'|'error'|'success',title:string,message:string}|null}
+ */
 export function selectOperationFeedback({problem='',feedback='',pendingKind=null}={}){
  if(pendingKind==='submit'||pendingKind==='review')return {
   kind:'pending',
