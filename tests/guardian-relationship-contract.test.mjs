@@ -38,7 +38,7 @@ test('UI is owner-scoped, phone is masked by default and preview has no guardian
  const preview=read('src/components/SafePreviewWorkspace.tsx');
  const dossier=read('src/components/StudentDossierPanel.tsx');
  assert.match(app,/studentTab==='guardians'&&<GuardianLinksPanel/);
- assert.match(app,/canWrite=\{canWrite\}/);
+ assert.match(app,/canWrite=\{moduleWrites\.guardians\}/);
  assert.match(dossier,/onOpenGuardians/);
  assert.match(panel,/maskGuardianPhone\(item\.contact_phone\)/);
  assert.match(panel,/不代表家长已注册系统账号/);
