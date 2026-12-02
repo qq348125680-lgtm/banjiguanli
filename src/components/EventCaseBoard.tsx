@@ -3,6 +3,7 @@ import type {StudentItem} from '../lib/bridge';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {CASE_KINDS,CASE_STATES} from '../lib/event-case-api.mjs';
 import {schoolToday} from '../lib/case-deadline-model.mjs';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 
 type CaseRow={id:string;class_id:string;student_id:string;kind:string;title:string;description:string;status:string;created_by:string;assigned_to:string|null;created_at:string;updated_at:string;closed_at:string|null;due_on:string|null;request_key?:string};
 type CaseHistory={id:string;action:string;actor_id:string;from_status:string|null;to_status:string;previous_assignee:string|null;next_assignee:string|null;previous_due_on:string|null;next_due_on:string|null;note:string;created_at:string};
@@ -141,8 +142,8 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
  };
  const pages=count===null?null:Math.max(1,Math.ceil(count/10));
  const today=schoolToday();
- return <section className="panel case-board" aria-label="事件工单协作">
-  <div className="panel-head"><div><h2>事件工单 · 协作闭环</h2><p>创建 → 指派负责人 → 处理反馈 → 班主任复核 → 结案归档</p></div><span className="count">{loading?'读取中':count===null?'总数未知':count+' 条工单'}</span></div>
+ return <section className="panel case-board v7-module-panel" aria-label="事件工单协作">
+  <WorkspaceModuleBanner module="cases" title="事件工单 · 协作闭环" description="创建、指派、反馈、复核与结案。原有事件记录和处理流水保持关联。" meta={loading?'读取中':count===null?'工单总数未知':count+' 条工单'}/>
   <p className="muted">本模块与原考勤、积分记录分开保存；所有状态变化写入处理流水。只在已安装事件工单迁移的授权测试环境开放业务写入。</p>
   {(studentScope||caseScope)&&<div className="event-linked-scope"><span>{caseScope?'当前定位一个指定事件工单':'学生事件工单档案 · '+(names.get(studentScope)??'授权学生')}</span><button type="button" className="record-refresh" onClick={()=>{setStudentScope('');setCaseScope('');setPage(1);setFilter('全部')}}>查看全部工单</button></div>}
   {canWrite&&<form className="case-create" onSubmit={e=>{e.preventDefault();void create()}}>
