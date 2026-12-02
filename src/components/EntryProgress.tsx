@@ -4,7 +4,7 @@ import type {StudentItem} from '../lib/bridge';
 import {nextOutstanding} from '../lib/entry-progress.mjs';
 import {progressStudents} from '../lib/list-view.mjs';
 
-export function EntryProgress({roster,completed,selected,onSelect,loading}:{roster:StudentItem[];completed:string[];selected:string;onSelect:(id:string)=>void;loading:boolean}){
+export function EntryProgress({roster,completed,selected,onSelect,loading,preview=false}:{roster:StudentItem[];completed:string[];selected:string;onSelect:(id:string)=>void;loading:boolean;preview?:boolean}){
  const [onlyOutstanding,setOnlyOutstanding]=useState(true);
  const [search,setSearch]=useState('');
  const [showRoster,setShowRoster]=useState(false);
@@ -14,9 +14,9 @@ export function EntryProgress({roster,completed,selected,onSelect,loading}:{rost
  const active=roster.find(student=>student.id===selected);
  const choose=(id:string)=>{onSelect(id);setShowRoster(false)};
  return <div className="entry-progress v7-entry-compact">
-  <div className="entry-progress-head"><strong>连续登记助手</strong><span aria-live="polite">{done} / {total} 本次已提交 · {remaining.length} 尚未提交</span></div>
-  <div className="v7-entry-meter" role="progressbar" aria-label="本次页面提交进度" aria-valuemin={0} aria-valuemax={total||1} aria-valuenow={done}><span style={{width:`${total?done/total*100:0}%`}}/></div>
-  <p>这里仅统计<strong>本次页面成功提交</strong>的申请，不是实际出勤统计，也不是正式考勤；刷新、切换日期后会重置。</p>
+  <div className="entry-progress-head"><strong>连续登记助手</strong><span aria-live="polite">{preview?'— / — · 未连接学生名单':`${done} / ${total} 本次已提交 · ${remaining.length} 尚未提交`}</span></div>
+  {!preview&&<div className="v7-entry-meter" role="progressbar" aria-label="本次页面提交进度" aria-valuemin={0} aria-valuemax={total||1} aria-valuenow={done}><span style={{width:`${total?done/total*100:0}%`}}/></div>}
+  <p>{preview?'这里不连接学生数据，仅用于查看新版选人和快捷登记布局。':<>这里仅统计<strong>本次页面成功提交</strong>的申请，不是实际出勤统计，也不是正式考勤；刷新、切换日期后会重置。</>}</p>
   <div className="v7-entry-active" role="status">
    <span className="v7-entry-active-icon"><Users size={18}/></span>
    <div><small>当前登记学生</small><strong>{active?active.name:'尚未选择学生'}</strong></div>
