@@ -80,10 +80,19 @@ export function GuardianLinksPanel({api,classId,students,canWrite,initialStudent
   finally{setHistoryBusy(false)}
  };
  const pages=count===null?null:Math.max(1,Math.ceil(count/10));
+ const formHint=uncertain?'上次登记结果尚未确认，请先按原请求编号核对。'
+  :busyId?'正在处理，请勿重复提交。'
+  :!studentId?'请先选择关联学生。'
+  :contactName.trim().length<2?'联系人姓名至少需要 2 个字。'
+  :phone.trim().length<7?'请核对联系电话，至少填写 7 位字符。'
+  :'资料已填写，可登记为待核实；尚不代表监护人身份已确认。';
  return <section className="panel guardian-center v7-module-panel" aria-label="家庭联系人关系">
   <WorkspaceModuleBanner module="family" title="家庭联系人关系" description="从登记、身份核实到状态维护，每条记录保留原始操作流水。" meta={loading?'读取中':count===null?'联系人数量未知':count+' 位联系人'}/>
+  <nav className="v7-mobile-task-jump" aria-label="家庭联系人快捷定位">
+   {canWrite&&<a href="#v7-guardian-create">登记联系人</a>}<a href="#v7-guardian-results">查看已有记录</a>
+  </nav>
   <p className="muted">此处登记的是学生家庭联系人的核实状态，<strong>不代表家长已注册系统账号</strong>。不会从电话、姓名或沟通记录自动推断监护人关系。</p>
-  {canWrite&&<form className="guardian-create" onSubmit={e=>{e.preventDefault();void create()}}>
+  {canWrite&&<form id="v7-guardian-create" className="guardian-create" onSubmit={e=>{e.preventDefault();void create()}}>
    <strong>登记待核实联系人</strong>
    <div className="case-form-grid">
     <label>关联学生<select required disabled={Boolean(busyId)||uncertain} value={studentId} onChange={e=>setStudentId(e.target.value)}><option value="">选择在读学生</option>{students.map(s=><option value={s.id} key={s.id}>{s.student_no} · {s.name}</option>)}</select></label>
@@ -91,6 +100,7 @@ export function GuardianLinksPanel({api,classId,students,canWrite,initialStudent
     <label>联系人姓名<input required maxLength={80} minLength={2} disabled={Boolean(busyId)||uncertain} value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="依据实际资料填写"/></label>
     <label>联系电话<input required type="tel" maxLength={25} minLength={7} disabled={Boolean(busyId)||uncertain} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="用于后续联系，避免复制无关号码"/></label>
    </div>
+   <div className="v7-inline-form-hint" role="status" aria-live="polite">{formHint}</div>
    <div className="case-create-actions"><button type="submit" className="button" disabled={Boolean(busyId)||uncertain||!studentId||contactName.trim().length<2||phone.trim().length<7}>登记为待核实</button>
    {uncertain&&<><button type="button" className="button secondary" disabled={Boolean(busyId)} onClick={()=>void verify()}>核对上次请求</button><button type="button" className="button secondary" disabled={Boolean(busyId)} onClick={()=>void create(true)}>使用原编号重试</button></>}</div>
   </form>}
@@ -102,7 +112,7 @@ export function GuardianLinksPanel({api,classId,students,canWrite,initialStudent
   </div>
   {problem&&<p className="notice error" role="alert">{problem}</p>}
   {feedback&&<p className="notice success" role="status">{feedback}</p>}
-  <div className="guardian-list">{records.map(item=><article className="guardian-row" key={item.id}>
+  <div id="v7-guardian-results" className="guardian-list">{records.map(item=><article className="guardian-row" key={item.id}>
    <div className="guardian-row-head"><strong>{item.contact_name}</strong><span>{item.relation}</span><span className="event-state">{item.verification_status}</span></div>
    <p className="muted">学生：{names.get(item.student_id)??'当前花名册中无法确认该学生'} · {item.created_at?.slice(0,10)}</p>
    <div className="guardian-phone"><span>联系电话：{revealed[item.id]?item.contact_phone:maskGuardianPhone(item.contact_phone)}</span><button type="button" className="record-refresh" onClick={()=>setRevealed(p=>({...p,[item.id]:!p[item.id]}))}>{revealed[item.id]?'隐藏号码':'查看号码'}</button></div>
