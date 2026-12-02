@@ -6,6 +6,8 @@ on:
     paths:
       - 'tests/local-supabase/**'
       - 'scripts/local-supabase-rc-e2e.mjs'
+      - 'scripts/local-rc-transport-faults.mjs'
+      - 'tests/rc-local-transport-faults.test.mjs'
       - 'scripts/local-pilot-readonly-check.mjs'
       - 'scripts/local-pilot-preflight.mjs'
       - 'tests/rc-local-auth-e2e-contract.test.mjs'
