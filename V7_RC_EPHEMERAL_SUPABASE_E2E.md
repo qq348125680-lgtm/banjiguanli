@@ -25,6 +25,7 @@ npm run local:auth-e2e
 3. 跨班访问、匿名访问、干部越权读学生、他人申请隔离
 4. 班干部提交虚构考勤，班主任审批，核对正式考勤恰好一条
 5. 重复提交、重复审批、跨班审批被拒绝，驳回不生成正式考勤
+6. **同一有效登录会话下实时撤权**：仅使用临时本地管理员测试密钥将启用干部的 enabled 设置为 false，验证原 JWT 再调用花名册 RPC、读取自身申请、提交新申请都被服务器拒绝，班主任仍能读取既有业务记录。此步骤未验证班主任前端的授权管理按钮。
 
 无论成功失败，脚本都会尝试 `supabase stop --no-backup` 清理**此脚本自己创建的临时项目**，并删除系统临时目录；其他本地项目不应该受到影响。
 
@@ -35,3 +36,9 @@ npm run local:auth-e2e
 - GitHub Actions 新增 `V7 RC real local Supabase Auth RLS and attendance E2E (disposable)`，只使用 GitHub Runner 的 Docker 和虚构数据；运行失败会阻止把本地 E2E 记为通过。
 - CI 成功只证明**临时真实 Supabase Auth + RLS + 一条考勤事务**，不能替代云端隔离验收、SECURITY DEFINER 函数审计、真实安卓/Windows 双端测试与正式发布审批。
 - GitHub Pages 仍是无真实学生数据的技术预览，不能视为正式运营入口。
+
+## 2026-12-02 实际运行证据
+
+- [真实本地 Supabase Auth + RLS + 考勤事务及原会话实时撤权：GitHub Actions 成功运行](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46813922571)
+- 运行使用了 Supabase CLI 3.5.0，GitHub Runner 的本地 Docker，随机生成的虚构账号与测试数据；日志明确显示三个 PASS：四账号权限、实时撤权、考勤完整事务。
+- 本次仍未创建或修改任何云端 Supabase 项目。正式版台账仍然保持 3/10 项通过，不代表云端部署已获批准。
