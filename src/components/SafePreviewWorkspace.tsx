@@ -1,8 +1,9 @@
 import {useState} from 'react';
-import {LayoutDashboard,Users,ClipboardCheck,ClipboardList,BookOpen,CalendarCheck,Menu,X,ArrowLeft,ShieldCheck,Workflow,Network,ContactRound,BarChart3} from 'lucide-react';
+import {LayoutDashboard,Users,ClipboardCheck,ClipboardList,BookOpen,CalendarCheck,Menu,X,ArrowLeft,ShieldCheck,Workflow,Network,ContactRound,BarChart3,Archive,KanbanSquare,NotebookPen} from 'lucide-react';
 import {StudentsPanel} from './StudentsPanel';
 import {ReportsPanel} from './ReportsPanel';
 import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 import {DashboardOverview} from './DashboardOverview';
 import {WorkflowHeading} from './WorkflowHeading';
 import {EventRelationshipPreview} from './EventRelationshipPreview';
@@ -22,7 +23,10 @@ const TABS=[
  ['duty','值日管理',CalendarCheck],
  ['events','事件中心',Workflow],
  ['relations','用户关系',Network],
- ['guardians','家庭联系人',ContactRound]
+ ['guardians','家庭联系人',ContactRound],
+ ['cases','事件工单',KanbanSquare],
+ ['semester','学期总结',NotebookPen],
+ ['archive','资料归档',Archive]
 ] as const;
 type Tab=typeof TABS[number][0];
 export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
@@ -44,9 +48,11 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
        if(action==='entry'){change('attendance');return}
        if(action==='review'){change('review');return}
        if(action==='students'){change('students');return}
-       if(action==='events'||action==='cases'){change('events');return}
+       if(action==='events'){change('events');return}
+       if(action==='cases'){change('cases');return}
        if(action==='relations'){change('relations');return}
-       if(action==='reports'||action==='archive'){change('records')}
+       if(action==='reports'){change('reports');return}
+       if(action==='archive'){change('archive')}
       }}/>
       <details className="bento-secondary-preview"><summary>展开其他班级事务布局预览</summary>
        <TaskInboxPreview/><CaseDeadlinePreview/><CaseNudgeInboxPreview/>
@@ -58,8 +64,11 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
     {tab==='reports'&&<ReportsPanel preview items={[]} rosterCount={0} rosterLoaded={false} pendingCount={null} owned={false} total={null} loading={false} onReview={()=>change('review')}/>}
     {tab==='events'&&<><EventRelationshipPreview key="flow" mode="events"/><CaseOverviewPreview/><WeeklyCaseArchivePreview/></>}
     {tab==='relations'&&<EventRelationshipPreview key="links" mode="relations"/>}
-    {tab==='guardians'&&<section className="panel guardian-center"><div className="panel-head"><div><h2>家庭联系人关系</h2><p>班主任登记、核实、停用 · 家长账号尚未绑定</p></div><span className="count">只读预览</span></div><div className="preview-empty">尚未连接授权班级或家庭联系人。本模块不会猜测家长身份、展示真实电话或生成虚构的联系人关系。</div><button className="button" type="button" disabled>登记联系人（预览不可用）</button></section>}
-    {tab==='duty'&&<section className="panel"><h2>九人值日分工</h2><p className="muted">仅展示已确认的任务数量；不安排具体学生，也不自动写入排班。</p><div className="preview-duty-grid">{[['扫地','4人'],['拖地','3人'],['综合整理','1人'],['排桌','1人']].map(([name,n])=><div className="preview-duty-tile" key={name}><strong>{name}</strong><span>{n}</span></div>)}</div><div className="preview-empty">正式版在已授权名单内做轮换、缺席替补与公平统计。</div></section>}
+    {tab==='guardians'&&<section className="panel guardian-center v7-module-panel"><WorkspaceModuleBanner module="family" preview title="家庭联系人关系" description="登记、核实与状态维护；尚未建立任何身份对应关系。" meta="联系人数量未知"/><div className="preview-empty">尚未连接授权班级或家庭联系人。本模块不会猜测家长身份、展示真实电话或生成虚构的联系人关系。</div><button className="button" type="button" disabled>登记联系人（预览不可用）</button></section>}
+    {tab==='duty'&&<section className="panel v7-module-panel"><WorkspaceModuleBanner module="duty" preview title="九人值日分工" description="扫地、拖地、综合整理与排桌任务分工，建议排班不自动写入。" meta="任务人数已确认 · 学生未连接"/><p className="muted">仅展示已确认的任务数量；不安排具体学生，也不自动写入排班。</p><div className="preview-duty-grid">{[['扫地','4人'],['拖地','3人'],['综合整理','1人'],['排桌','1人']].map(([name,n])=><div className="preview-duty-tile" key={name}><strong>{name}</strong><span>{n}</span></div>)}</div><div className="preview-empty">正式版在已授权名单内做轮换、缺席替补与公平统计。</div></section>}
+    {tab==='cases'&&<section className="panel v7-module-panel"><WorkspaceModuleBanner module="cases" preview title="事件工单 · 协作闭环" description="从事件创建、任务分派到反馈复核和结案，每个环节保留原始处理流水。" meta="工单数量未知"/><div className="v7-preview-workflow"><span>创建待分派</span><span>分派负责人</span><span>处理与复核</span><span>结案归档</span></div><div className="preview-empty">没有登录账号，不会读取或创建任何工单，也不会伪造负责人、截止时间和处理记录。</div><button type="button" className="button" disabled>创建工单（预览不可用）</button></section>}
+    {tab==='semester'&&<section className="panel semester-case-summary v7-module-panel"><WorkspaceModuleBanner module="semester" preview title="班级学期综合工作总结" description="综合六类业务精确计数和事件工单操作流水，人工内容独立于统计。" meta="学期数据尚未核验"/><div className="weekly-metrics">{['六类业务记录','新建工单','结案操作','家校跟进'].map(k=><div className="weekly-metric" key={k}><strong>—</strong><span>{k}</span><small>未连接服务器</small></div>)}</div><div className="preview-empty">统计需要真实班主任授权与每个月完整数据，不能在预览中生成虚构的学期总结。</div><button type="button" className="button secondary" disabled>打印学期总结（预览不可用）</button></section>}
+    {tab==='archive'&&<section className="panel closed-case-archive v7-module-panel"><WorkspaceModuleBanner module="archive" preview title="已结案事件档案" description="按类别和结案时间核对原工单和历史流水，整批打印前需要二次核对。" meta="档案数量未知"/><div className="v7-module-toolbar"><span>归档检索和打印</span><span className="v7-module-meta">只读版式</span></div><div className="preview-empty">未登录班主任，不能读取档案或操作审计记录；所有真实打印和导出按钮已禁用。</div><button type="button" className="button secondary" disabled>核对并打印全部（预览不可用）</button></section>}
    </main>
    <nav className="bottom-nav">{TABS.slice(0,4).map(([id,label,Icon])=><button type="button" key={id} className={tab===id?'active':''} onClick={()=>change(id)}><Icon size={20}/><small>{label}</small></button>)}</nav>
   </div>
