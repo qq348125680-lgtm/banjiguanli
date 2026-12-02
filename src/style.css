@@ -1223,3 +1223,17 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 }
 @media(prefers-reduced-motion:reduce){.v7-more-nav-toggle svg{transition:none}}
 @media print{.v7-secondary-navigation,.v7-primary-navigation{display:none!important}}
+
+
+/* UI Alpha 4 — list pagination can return to the start of actual results. */
+.student-grid[tabindex="-1"],.v7-record-list[tabindex="-1"],
+.case-list[tabindex="-1"],.closed-case-list[tabindex="-1"]{scroll-margin-top:92px;outline:none}
+.roster-pagination,.record-pagination{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #edf1f8;padding-top:16px;margin-top:19px}
+.roster-pagination button,.record-pagination button{min-height:42px;min-width:78px;padding:9px 13px;border:1px solid #e0e9f6;border-radius:10px;background:#f2f7ff;color:#4d7ebf;font-weight:700}
+.roster-pagination button:disabled,.record-pagination button:disabled{opacity:.5;cursor:not-allowed}
+.roster-pagination span,.record-pagination span{font-size:12px;color:#687e9b;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+ .student-grid[tabindex="-1"],.v7-record-list[tabindex="-1"],.case-list[tabindex="-1"],.closed-case-list[tabindex="-1"]{scroll-margin-top:74px}
+ .roster-pagination,.record-pagination{gap:8px}
+ .roster-pagination button,.record-pagination button{min-width:84px;min-height:46px}
+}
