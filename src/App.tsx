@@ -62,9 +62,17 @@ export default function App(){
  const [previewLayout,setPreviewLayout]=useState(false);
  const [recoveryRevision,setRecoveryRevision]=useState(0);
  const [offline,setOffline]=useState(()=>typeof navigator!=='undefined'&&navigator.onLine===false);
+ // Returning online is not proof that cached permissions or requests are fresh.
+ const [networkNeedsRevalidation,setNetworkNeedsRevalidation]=useState(
+  ()=>typeof navigator!=='undefined'&&navigator.onLine===false
+ );
  useEffect(()=>{
   if(typeof window==='undefined')return;
-  const update=()=>setOffline(window.navigator.onLine===false);
+  const update=()=>{
+   const disconnected=window.navigator.onLine===false;
+   setOffline(disconnected);
+   if(disconnected)setNetworkNeedsRevalidation(true);
+  };
   window.addEventListener('online',update);
   window.addEventListener('offline',update);
   document.addEventListener('visibilitychange',update);
@@ -260,7 +268,7 @@ export default function App(){
    .catch(()=>{if(active)setCadreDirectory([])});
   return ()=>{active=false};
  },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking,view]);
- const canWrite=writesEnabled&&!offline&&Boolean(bridges)&&Boolean(user)&&isAuthorizedClass&&!loading&&!authorizationChecking&&!authorizationBlocked;
+ const canWrite=writesEnabled&&!offline&&!networkNeedsRevalidation&&Boolean(bridges)&&Boolean(user)&&isAuthorizedClass&&!loading&&!authorizationChecking&&!authorizationBlocked;
  const moduleWrites=rcWriteScope({
   baseWriteAllowed:canWrite,
   caseOptIn:import.meta.env.VITE_V7_ENABLE_CASE_WRITES==='true',
@@ -355,6 +363,9 @@ export default function App(){
  useEffect(()=>{void loadData()},[loadData]);
  // A manual refresh must revalidate class authorization before reusing a cached roster.
  async function verifiedRefresh(){
+  if(offline||(typeof navigator!=='undefined'&&navigator.onLine===false)){
+   setProblem('当前设备离线，不能核验班级授权；恢复网络后再点击重新核验。');return;
+  }
   if(!bridges||!user)return;
   const requestedUser=user.id;
   const sequence=++authorizationSeq.current;
@@ -378,7 +389,8 @@ export default function App(){
     setAuthorizationBlocked(wasRevoked);
     setProblem(wasRevoked?'班级授权已经变化，原有数据已清除；请重新验证新班级授权。':(decision.nextClassId?'已找到可访问的班级，正在读取其数据。':'当前账号没有可访问的班级。'));
    }else{
-    await loadData([...data.owned.map((c:ClassItem)=>c.id),...data.delegated.map((d:DelegateItem)=>d.class_id)]);
+    const loaded=await loadData([...data.owned.map((c:ClassItem)=>c.id),...data.delegated.map((d:DelegateItem)=>d.class_id)]);
+    if(loaded&&window.navigator.onLine!==false)setNetworkNeedsRevalidation(false);
    }
   }catch(e){
    if(sequence===authorizationSeq.current&&activeAccountId.current===requestedUser){
@@ -620,7 +632,7 @@ export default function App(){
  <div className="main"><header className="topbar"><button className="icon-btn hamburger" onClick={()=>setMobile(true)} aria-label="打开菜单"><Menu size={22}/></button><span>智慧班务 / <strong>{nav.find(x=>x[0]===view)?.[1]}</strong></span><div className="top-right"><span className="version">V7.0 · Alpha 47</span><button className="icon-btn" onClick={()=>void verifiedRefresh()} title="重新校验授权并刷新" aria-label="刷新数据"><RefreshCw size={18}/></button></div></header><main className="content"><div className="top-heading"><div><div className="eyebrow">CLASS WORKSPACE / 安全并行改造</div><h1>{nav.find(x=>x[0]===view)?.[1]}</h1><p>常用事项集中操作，数据按登录身份和班级权限展示。</p></div><label className="class-picker">当前班级<select value={classId} onChange={e=>{invalidateSelectedClass(authorizationSeq,requestSeq);setAuthorizationChecking(false);setLoading(false);setProblem('');loadedScopeRef.current='';setStudents([]);setRoster([]);setRosterLoaded(false);setItems([]);setTotal(null);setAudits([]);setAuditTotal(null);setPendingCount(null);setClassId(e.target.value);setPage(1);setSelected('');setSubmittedSession([])}}><option value="">请选择班级</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{delegated.map(c=><option key={c.class_id} value={c.class_id}>授权班级 · {c.duty||c.class_id.slice(0,8)}</option>)}</select></label></div>
  <div className="notice">当前为 Alpha 47 开发版本。{writesEnabled?'写入开关已开启：仍需先完成隔离环境的权限与事务验收。':'默认只读：正式提交和审批已锁定。'} {legacyNotice}</div>
  <RecoveryInbox items={recoveryQueue.items} unavailable={recoveryQueue.unavailable} truncated={recoveryQueue.truncated} classNames={recoveryClassNames} onLocate={locateRecovery}/>
- <WorkspaceActionFeedback offline={offline} problem={problem} feedback={feedback}
+ <WorkspaceActionFeedback offline={offline} recheckRequired={networkNeedsRevalidation} problem={problem} feedback={feedback}
   pendingKind={pendingFeedbackKind}
   refreshing={loading||authorizationChecking}
   onRefreshAuthorized={()=>void verifiedRefresh()}
@@ -660,8 +672,8 @@ export default function App(){
    {owned&&!rcCorePilot&&studentTab==='relations'&&<RelationshipCenterPanel key={`${user.id}:${classId}:relations`} load={fetchRelationships} onStudent={openEventStudent} onEvents={openLinkedEvents} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>}
    {owned&&!rcCorePilot&&studentTab==='guardians'&&<GuardianLinksPanel key={`${user.id}:${classId}:guardians:${guardianFocusStudentId}`} api={bridges!.guardians} classId={classId} students={roster} canWrite={moduleWrites.guardians} initialStudentId={guardianFocusStudentId} onStudent={openEventStudent}/>}  
   </>}
- {view==='entry'&&<AttendanceEntryPanel offline={offline} roster={roster} completed={submittedSession} uncertainStudentId={uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day?uncertainSubmit.studentId:null} verifyUncertain={()=>void reconcileUncertainSubmission()} selected={selected} setSelected={setSelected} loading={loading} busy={Boolean(busyId)} day={day} setDay={setDay} attendance={attendance} setAttendance={setAttendance} note={note} setNote={setNote} classId={classId} owned={owned} canSubmit={canSubmit&&!Boolean(uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day)} submit={()=>void submit()}/> }
- {view==='review'&&<ReviewPanel offline={offline} owned={owned} items={items} names={names} total={total} page={page} pageSize={pageSize} filter={filter} loading={loading} busy={Boolean(busyId)} cadreDirectory={cadreDirectory} uncertainReviewId={uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId?uncertainReview.id:null} verifyReview={()=>void reconcileUncertainReview()} canWrite={canWrite&&!Boolean(uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId)} notes={reviewNotes} setNotes={setReviewNotes} setFilter={setFilter} setPage={setPage} setPageSize={setPageSize} review={(id,action)=>void review(id,action)}/> }
+ {view==='entry'&&<AttendanceEntryPanel offline={offline} recheckRequired={networkNeedsRevalidation} roster={roster} completed={submittedSession} uncertainStudentId={uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day?uncertainSubmit.studentId:null} verifyUncertain={()=>void reconcileUncertainSubmission()} selected={selected} setSelected={setSelected} loading={loading} busy={Boolean(busyId)} day={day} setDay={setDay} attendance={attendance} setAttendance={setAttendance} note={note} setNote={setNote} classId={classId} owned={owned} canSubmit={canSubmit&&!Boolean(uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day)} submit={()=>void submit()}/> }
+ {view==='review'&&<ReviewPanel offline={offline} recheckRequired={networkNeedsRevalidation} owned={owned} items={items} names={names} total={total} page={page} pageSize={pageSize} filter={filter} loading={loading} busy={Boolean(busyId)} cadreDirectory={cadreDirectory} uncertainReviewId={uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId?uncertainReview.id:null} verifyReview={()=>void reconcileUncertainReview()} canWrite={canWrite&&!Boolean(uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId)} notes={reviewNotes} setNotes={setReviewNotes} setFilter={setFilter} setPage={setPage} setPageSize={setPageSize} review={(id,action)=>void review(id,action)}/> }
  {view==='records'&&rcCorePilot&&(owned?
    <ClassRecordsPanel key={`${user.id}:${classId}:${recordFocusKind}:core`} load={fetchClassRecords} initialKind={recordFocusKind}/>
    :<section className="panel" aria-label="试运行本人提交记录"><h2>我的提交记录</h2><p className="muted">核心试运行中，班干部请在“审核中心”查看本人申请进度。完整事件模块尚未开放。</p><Button secondary onClick={()=>selectView('review')}>查看本人申请</Button></section>)}
