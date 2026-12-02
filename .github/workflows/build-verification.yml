@@ -33,6 +33,8 @@ jobs:
           npm run preflight:offline
       - name: Show official-release readiness (informational, cannot publish live)
         run: npm run release:status >> "$GITHUB_STEP_SUMMARY"
+      - name: Export current RC release gates (metadata only, no credentials)
+        run: npm run release:json > v7-rc-status.json
       - name: TypeScript and Vite production build
         run: npm run build
       - name: Verify build assets exist and contain no placeholder or elevated key markers
@@ -49,5 +51,6 @@ jobs:
           path: |
             dist/
             package-lock.json
+            v7-rc-status.json
           if-no-files-found: warn
           retention-days: 7
