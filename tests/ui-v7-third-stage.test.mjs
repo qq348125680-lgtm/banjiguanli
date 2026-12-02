@@ -43,9 +43,9 @@ test('reports and archive use accessible mutually exclusive secondary tabs, moun
  assert.match(app,/setArchiveTab\]=useState<'closed'\|'audit'>\('closed'\)/);
  for(const kind of ['overview','week','month','semester'])assert.match(app,new RegExp("aria-pressed=\\{reportTab==='"+kind+"'\\}"));
  for(const kind of ['closed','audit'])assert.match(app,new RegExp("aria-pressed=\\{archiveTab==='"+kind+"'\\}"));
- assert.match(app,/owned&&reportTab==='week'&&<WeeklyCaseReportPanel/);
- assert.match(app,/owned&&reportTab==='month'&&<MonthlyCaseReportPanel/);
- assert.match(app,/owned&&reportTab==='semester'&&<SemesterCaseSummaryPanel/);
+ assert.match(app,/owned&&!rcCorePilot&&reportTab==='week'&&<WeeklyCaseReportPanel/);
+ assert.match(app,/owned&&!rcCorePilot&&reportTab==='month'&&<MonthlyCaseReportPanel/);
+ assert.match(app,/owned&&!rcCorePilot&&reportTab==='semester'&&<SemesterCaseSummaryPanel/);
  assert.match(app,/archiveTab==='closed'&&<ClosedCaseArchivePanel/);
  assert.match(app,/archiveTab==='audit'&&<AuditPanel/);
  assert.match(app,/\(!owned\|\|reportTab==='overview'\)&&<ReportsPanel/);
