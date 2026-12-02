@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {StudentItem} from '../lib/bridge';
 import {dutyWorkload,proposeDutySubstitute,planDutyRotation} from '../lib/duty-planner.mjs';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 
 export function DutyAdvisorPanel({records,students}:{records:Record<string,unknown>[];students:StudentItem[]}){
  const duties=records.map(r=>({id:String(r.id??''),student_id:String(r.student_id??''),duty_date:String(r.duty_date??''),area:String(r.area??''),status:String(r.status??'')}));
@@ -26,8 +27,8 @@ export function DutyAdvisorPanel({records,students}:{records:Record<string,unkno
   try{setDraft(planDutyRotation({people:students,records:duties,dutyDate:planDate,excludedIds:unavailableIds}))}
   catch(e){setDraftError(e instanceof Error?e.message:'无法生成建议排班')}
  }
- return <div className="duty-advisor" aria-label="值日临时替补与轮换参考">
-  <h3>临时替补与公平参考</h3>
+ return <div className="duty-advisor v7-duty-advisor" aria-label="值日临时替补与轮换参考">
+  <WorkspaceModuleBanner module="duty" title="临时替补与公平参考" description="先查看当前页工作量，再生成替补建议；建议不会直接修改排班。" meta="仅当前已加载值日记录"/>
   <p className="muted">根据当前已加载的值日记录，按任务负担估算替补顺序。拖地按 3 分、扫地按 2 分、其他任务按 1 分；这些只是建议权重，不是学生纪律积分。</p>
   <div className="duty-form">
    <label>值日日期<select aria-label="选择值日日期" value={date} onChange={e=>{setDate(e.target.value);setAbsentId('');setUnavailableIds([])}}><option value="">选择当前页已有日期</option>{dates.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
