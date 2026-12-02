@@ -5,6 +5,7 @@ import {ReportsPanel} from './ReportsPanel';
 import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
 import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 import {DashboardOverview} from './DashboardOverview';
+import {WorkspaceNavigation} from './WorkspaceNavigation';
 import {WorkflowHeading} from './WorkflowHeading';
 import {EventRelationshipPreview} from './EventRelationshipPreview';
 import {TaskInboxPreview} from './TaskInboxPreview';
@@ -30,12 +31,12 @@ const TABS=[
 ] as const;
 type Tab=typeof TABS[number][0];
 export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
- const [tab,setTab]=useState<Tab>('overview'),[mobile,setMobile]=useState(false),[search,setSearch]=useState(''),[kind,setKind]=useState('考勤');
- const change=(next:Tab)=>{setTab(next);setMobile(false)};
+ const [tab,setTab]=useState<Tab>('overview'),[mobile,setMobile]=useState(false),[moreOpen,setMoreOpen]=useState(false),[search,setSearch]=useState(''),[kind,setKind]=useState('考勤');
+ const change=(next:Tab)=>{setTab(next);setMoreOpen(TABS.slice(4).some(([key])=>key===next));setMobile(false)};
  const headline=TABS.find(x=>x[0]===tab)?.[1]??'工作台';
  return <div className="shell safe-workspace" aria-label="不连接数据库的界面布局预览">
   <aside className={`sidebar ${mobile?'shown':''}`}><div className="brand"><div className="brand-icon">✦</div><div><strong>智慧班务</strong><small>LAYOUT PREVIEW · NO DATA</small></div><button type="button" className="icon-btn close-nav" onClick={()=>setMobile(false)} aria-label="关闭预览菜单"><X size={20}/></button></div>
-   <div className="section-label">界面预览导航</div><nav>{TABS.map(([id,label,Icon])=><button type="button" key={id} className={`nav-link ${tab===id?'active':''}`} onClick={()=>change(id)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+   <WorkspaceNavigation items={TABS} current={tab} onNavigate={change} expanded={moreOpen} onExpand={setMoreOpen} extraLabel="更多布局预览"/>
    <div className="side-foot"><div className="sidebar-hint">仅用于核对布局和交互。没有账号、学生资料、数据库请求或正式审批。</div><button type="button" className="nav-link" onClick={onExit}><ArrowLeft size={18}/>退出界面预览</button></div>
   </aside>
   {mobile&&<button type="button" className="scrim" aria-label="关闭预览菜单" onClick={()=>setMobile(false)}/>}
