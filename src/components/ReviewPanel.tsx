@@ -4,7 +4,7 @@ import {canReviewSubmission} from '../lib/domain.mjs';
 import {Badge,Button} from './Common';
 import {WorkflowHeading} from './WorkflowHeading';
 import {reviewPageDigest} from '../lib/review-page-digest.mjs';
-export type ReviewPanelProps={owned:boolean;items:Submission[];names:Map<string,string>;total:number|null;page:number;pageSize:number;filter:string;loading:boolean;busy:boolean;cadreDirectory:{uid:string;name:string|null;duty:string;enabled:boolean}[];uncertainReviewId:string|null;verifyReview:()=>void;canWrite:boolean;notes:Record<string,string>;setNotes:(fn:(v:Record<string,string>)=>Record<string,string>)=>void;setFilter:(s:string)=>void;setPage:(fn:(v:number)=>number)=>void;setPageSize:(n:number)=>void;review:(id:string,action:'approve'|'reject')=>void};
+export type ReviewPanelProps={owned:boolean;items:Submission[];names:Map<string,string>;total:number|null;page:number;pageSize:number;filter:string;loading:boolean;busy:boolean;offline:boolean;cadreDirectory:{uid:string;name:string|null;duty:string;enabled:boolean}[];uncertainReviewId:string|null;verifyReview:()=>void;canWrite:boolean;notes:Record<string,string>;setNotes:(fn:(v:Record<string,string>)=>Record<string,string>)=>void;setFilter:(s:string)=>void;setPage:(fn:(v:number)=>number)=>void;setPageSize:(n:number)=>void;review:(id:string,action:'approve'|'reject')=>void};
 export function ReviewPanel(p:ReviewPanelProps){
  const pages=p.total===null?null:Math.max(1,Math.ceil(p.total/p.pageSize));
  const [confirm,setConfirm]=useState<{id:string;studentId:string;date:string;status:string;action:'approve'|'reject';note:string}|null>(null);
@@ -17,7 +17,7 @@ export function ReviewPanel(p:ReviewPanelProps){
  },[confirm]);
  const changePage=(next:number)=>{setConfirm(null);p.setPage(()=>next);listRef.current?.scrollIntoView({block:'start'});};
  const arm=(i:Submission,action:'approve'|'reject')=>{
-  if(!p.canWrite||p.busy||p.loading||p.uncertainReviewId
+  if(!p.canWrite||p.offline||p.busy||p.loading||p.uncertainReviewId
    ||i.status!=='待审核'||i.entry_type!=='考勤'
    ||!canReviewSubmission(p.items,i.id,action)
    ||Boolean(hints.get(i.id)?.missingStatus)
@@ -28,7 +28,7 @@ export function ReviewPanel(p:ReviewPanelProps){
  const currentConfirmation=(i:Submission)=>confirm?.id===i.id&&confirm.studentId===i.student_id
   &&confirm.date===i.occurred_on&&confirm.status===String(i.details?.status??'')
   &&confirm.note===(p.notes[i.id]??'')&&i.status==='待审核'&&i.entry_type==='考勤'
-  &&p.canWrite&&!p.busy&&!p.loading&&!p.uncertainReviewId
+  &&p.canWrite&&!p.offline&&!p.busy&&!p.loading&&!p.uncertainReviewId
   &&canReviewSubmission(p.items,i.id,confirm.action)
   &&!hints.get(i.id)?.missingStatus
   &&(confirm.action!=='reject'||Boolean(confirm.note.trim()))?confirm:null;
@@ -37,6 +37,7 @@ export function ReviewPanel(p:ReviewPanelProps){
  const actorNames=new Map(p.cadreDirectory.map(d=>[d.uid,d]));
  return <section className="panel v7-workflow-panel"><WorkflowHeading mode="review" title={p.owned?'班主任审核中心':'我的提交记录'} description="逐项核对申请、状态与提交人；服务端再次验证权限后才能处理。"/><div className="v7-review-count"><span>当前筛选</span><strong>{p.total===null?'数量未知':`${p.total} 条记录`}</strong></div>
  {p.owned&&<div className="review-digest" role="status"><strong>当前页审核提醒</strong><div><span>本页待审核 <b>{reviewSummary.counts.pending}</b></span><span>本页已通过 <b>{reviewSummary.counts.approved}</b></span><span>本页已驳回 <b>{reviewSummary.counts.rejected}</b></span></div><small>仅统计本次加载的 {reviewSummary.counts.total} 条记录，不能作为全班审核总数；页面刷新后重新计算。</small></div>}
+ {p.owned&&p.offline&&<div className="v7-offline-inline" role="status"><strong>当前离线 · 审核入账已暂停</strong><span>已打开的审核记录不代表实时状态，请恢复连接并核对授权及申请，再决定是否操作。</span></div>}
  {p.owned&&p.uncertainReviewId&&<div className="notice" role="alert"><strong>审核结果尚未确认</strong><p>服务器可能已经完成批准或驳回，请先核对记录状态，核实前暂停本班全部后续审核，避免未确认记录互相覆盖。</p><button type="button" className="record-refresh" disabled={p.busy||p.loading} onClick={p.verifyReview}>{p.busy?'核对中…':'核对审核结果'}</button></div>}
  {p.owned&&reviewSummary.submitters.length>0&&<details className="review-cadre-summary"><summary>按提交账号核对本页班干部工作（{reviewSummary.submitters.length} 个账号）</summary>
   <p className="muted">只按审核记录中的真实提交 UID 分组，不推测操作人姓名；此表仅覆盖当前页，并非全部班干部完成量。</p>
@@ -52,8 +53,8 @@ export function ReviewPanel(p:ReviewPanelProps){
  </div>}
  {p.owned&&i.status==='待审核'&&i.entry_type!=='考勤'&&<p className="muted">该类型尚未迁移到 V7 审批接口，请在旧版正式系统处理，避免误提交。</p>}
  {p.owned&&i.status==='待审核'&&i.entry_type==='考勤'&&<div className="review-actions"><div className="v7-review-note-field"><input aria-label="审核意见" placeholder="审核意见；驳回时必填" maxLength={500} value={p.notes[i.id]??''} onChange={e=>{setConfirm(null);p.setNotes(v=>({...v,[i.id]:e.target.value}))}}/><small className="v7-field-counter">{(p.notes[i.id]??'').length} / 500 字 · 驳回必须填写原因</small></div>
- <Button disabled={!p.canWrite||p.busy||p.loading||Boolean(p.uncertainReviewId)||Boolean(hints.get(i.id)?.missingStatus)||!canReviewSubmission(p.items,i.id,'approve')} onClick={()=>arm(i,'approve')}>批准并入账</Button>
- <Button secondary disabled={!p.canWrite||p.busy||p.loading||Boolean(p.uncertainReviewId)||!canReviewSubmission(p.items,i.id,'reject')||!(p.notes[i.id]??'').trim()} onClick={()=>arm(i,'reject')}>驳回</Button></div>}
+ <Button disabled={!p.canWrite||p.offline||p.busy||p.loading||Boolean(p.uncertainReviewId)||Boolean(hints.get(i.id)?.missingStatus)||!canReviewSubmission(p.items,i.id,'approve')} onClick={()=>arm(i,'approve')}>批准并入账</Button>
+ <Button secondary disabled={!p.canWrite||p.offline||p.busy||p.loading||Boolean(p.uncertainReviewId)||!canReviewSubmission(p.items,i.id,'reject')||!(p.notes[i.id]??'').trim()} onClick={()=>arm(i,'reject')}>驳回</Button></div>}
  {currentConfirmation(i)&&<div className="v7-review-confirm" role="group" aria-label="审核前二次确认" ref={confirmRef} tabIndex={-1}>
   <strong>{currentConfirmation(i)?.action==='approve'?'确认正式入账':'确认驳回申请'}</strong>
   <p>请再次核对：{p.names.get(i.student_id)??'姓名尚未核实'} · {i.occurred_on} · {String(i.details?.status??'状态缺失')}。{currentConfirmation(i)?.action==='approve'?'批准后将写入正式考勤。':'驳回后不会新增正式考勤。'}</p>
