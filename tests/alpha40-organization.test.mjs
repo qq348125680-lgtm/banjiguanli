@@ -59,7 +59,7 @@ test('Alpha40 student submodule is owner-gated, scoped, with no automatic data m
  const app=read('../src/App.tsx');
  const panel=read('../src/components/ClassOrganizationPanel.tsx');
  const source=read('../src/lib/supabase-readonly-adapter.mjs');
- assert.match(app,/owned&&studentTab==='organization'/);
+ assert.match(app,/owned&&!rcCorePilot&&studentTab==='organization'/);
  assert.match(app,/key=\{\`\$\{user.id\}:\$\{classId\}\`\}/);
  assert.match(panel,/seat.*dorm.*cadre/);
  assert.match(panel,/seq.current\+\+/);
