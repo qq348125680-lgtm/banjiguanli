@@ -44,7 +44,7 @@ import {invalidateSelectedClass} from './lib/authorization-race.mjs';
 import {decideReadFailure} from './lib/read-failure-policy.mjs';
 import {withReadDeadline} from './lib/read-deadline.mjs';
 import {withUncertainWriteDeadline} from './lib/write-deadline.mjs';
-import {browserSessionStorage} from './lib/pending-write-marker.mjs';
+import {browserDurablePendingStorage} from './lib/durable-pending-storage.mjs';
 import {inspectPendingMarker,listAuthorizedPendingMarkers} from './lib/pending-marker-index.mjs';
 import {RecoveryInbox} from './components/RecoveryInbox';
 import {beginWriteIntent,finishKnownWrite,hasConfirmedAttendance} from './lib/write-intent-guard.mjs';
@@ -53,7 +53,7 @@ import {refreshAfterConfirmedWrite} from './lib/confirmed-write-refresh.mjs';
 type View='dashboard'|'students'|'entry'|'review'|'records'|'reports'|'archive';
 const nav:[View,string,typeof LayoutDashboard][]=[['dashboard','工作台',LayoutDashboard],['students','学生中心',Users],['entry','班级事务',ClipboardList],['review','审核中心',ClipboardCheck],['records','班务记录',BookOpen],['reports','数据分析',ShieldCheck],['archive','工作档案',Archive]];
 const rcCorePilot=import.meta.env.VITE_V7_CORE_PILOT==='true';
-const legacyNotice='Alpha 47：考勤提交前服务器查重、浏览器刷新后恢复未确认操作标记；隔离 PostgreSQL 17 已通过权限、事务及回滚测试，真实 Supabase 两账号验收仍未完成。';
+const legacyNotice='V7 RC：真实本地 Supabase 已验证多账号权限、考勤事务和回执丢失恢复；独立云端、手机实机和正式发布验收仍未完成。未确认操作标记保存在本机浏览器，需核对后才能解除锁定。';
 export default function App(){
  const bridges=useMemo(()=>client?getBridges(client):null,[]);
  const [user,setUser]=useState<User|null>(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[authBusy,setAuthBusy]=useState(false);
@@ -61,6 +61,19 @@ export default function App(){
  const [view,setView]=useState<View>('dashboard'),[mobile,setMobile]=useState(false),[moreOpen,setMoreOpen]=useState(false),[loading,setLoading]=useState(false),[problem,setProblem]=useState('');
  const [previewLayout,setPreviewLayout]=useState(false);
  const [recoveryRevision,setRecoveryRevision]=useState(0);
+ const [offline,setOffline]=useState(()=>typeof navigator!=='undefined'&&navigator.onLine===false);
+ useEffect(()=>{
+  if(typeof window==='undefined')return;
+  const update=()=>setOffline(window.navigator.onLine===false);
+  window.addEventListener('online',update);
+  window.addEventListener('offline',update);
+  document.addEventListener('visibilitychange',update);
+  return ()=>{
+   window.removeEventListener('online',update);
+   window.removeEventListener('offline',update);
+   document.removeEventListener('visibilitychange',update);
+  };
+ },[]);
  const [students,setStudents]=useState<StudentItem[]>([]),[roster,setRoster]=useState<StudentItem[]>([]),[rosterLoaded,setRosterLoaded]=useState(false),[items,setItems]=useState<Submission[]>([]),[total,setTotal]=useState<number|null>(null);
  const [page,setPage]=useState(1),[pageSize,setPageSize]=useState(10),[filter,setFilter]=useState('全部'),[search,setSearch]=useState('');
  const [selected,setSelected]=useState(''),[submittedSession,setSubmittedSession]=useState<string[]>([]),[day,setDay]=useState(dateToday()),[attendance,setAttendance]=useState('出勤'),[note,setNote]=useState('');
@@ -93,7 +106,7 @@ export default function App(){
  const [authorizationChecking,setAuthorizationChecking]=useState(false);
  const [authorizationBlocked,setAuthorizationBlocked]=useState(false);
  const authorizedClassIds=useMemo(()=>[...classes.map(c=>c.id),...delegated.map(d=>d.class_id)],[classes,delegated]);
- const recoveryQueue=useMemo(()=>user?.id?listAuthorizedPendingMarkers(browserSessionStorage(),user.id,authorizedClassIds):{items:[],unavailable:false,truncated:false},[user?.id,authorizedClassIds,recoveryRevision]);
+ const recoveryQueue=useMemo(()=>user?.id?listAuthorizedPendingMarkers(browserDurablePendingStorage(),user.id,authorizedClassIds):{items:[],unavailable:false,truncated:false},[user?.id,authorizedClassIds,recoveryRevision]);
  const recoveryClassNames=useMemo(()=>new Map<string,string>([
   ...classes.map(c=>[c.id,c.name] as [string,string]),
   ...delegated.map(d=>[d.class_id,`授权班级 · ${d.duty||'班干部'}`] as [string,string])
@@ -102,7 +115,7 @@ export default function App(){
  const owned=classes.some(c=>c.id===classId);
  useEffect(()=>{
   setDossierId('');setStudentTab('roster');setRecordTab('activity');setCaseDraft(null);setCaseStudentId('');setCaseFocusId('');setCaseFilterStatus('全部');setLinkedStudentId('');setGuardianFocusStudentId('');setReviewNotes({});setBusyId('');setFeedback('');
-  const marker=user?.id&&classId?inspectPendingMarker(browserSessionStorage(),'review',{accountId:user.id,classId}):null;
+  const marker=user?.id&&classId?inspectPendingMarker(browserDurablePendingStorage(),'review',{accountId:user.id,classId}):null;
   setUncertainReview(marker?.id&&user?{accountId:user.id,classId,id:marker.id}:null);
  },[classId,user?.id]);
  const bulkReadPage=useCallback(async(studentId:string,section:'考勤'|'请假'|'违纪'|'积分'|'值日'|'家校沟通',page:number,pageSize:number):Promise<DossierPage>=>{
@@ -247,7 +260,7 @@ export default function App(){
    .catch(()=>{if(active)setCadreDirectory([])});
   return ()=>{active=false};
  },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking,view]);
- const canWrite=writesEnabled&&Boolean(bridges)&&Boolean(user)&&isAuthorizedClass&&!loading&&!authorizationChecking&&!authorizationBlocked;
+ const canWrite=writesEnabled&&!offline&&Boolean(bridges)&&Boolean(user)&&isAuthorizedClass&&!loading&&!authorizationChecking&&!authorizationBlocked;
  const moduleWrites=rcWriteScope({
   baseWriteAllowed:canWrite,
   caseOptIn:import.meta.env.VITE_V7_ENABLE_CASE_WRITES==='true',
@@ -401,13 +414,16 @@ export default function App(){
  async function login(){if(!client)return;setAuthBusy(true);setProblem('');try{const {error}=await client.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;setPassword('')}catch(e){setProblem(displayError(e))}finally{setAuthBusy(false)}}
  async function logout(){await client?.auth.signOut()}
  async function submit(){
+  if(offline||(typeof navigator!=='undefined'&&navigator.onLine===false)){
+   setProblem('设备当前离线：已阻止本次考勤请求。恢复网络后先核对服务器记录，不要连续点击提交。');return;
+  }
   if(!bridges||!canSubmit||!canSubmitToRoster({roster,studentId:selected,classId,owned})||!isValidDate(day)||submittedSession.includes(selected)||operationLock.current)return;
   if(uncertainSubmit&&uncertainSubmit.accountId===user?.id&&uncertainSubmit.classId===classId&&uncertainSubmit.day===day){
    setProblem('本班本日尚有未核实的考勤提交；请先点击「核对提交结果」，避免覆盖未确认记录。');return;
   }
   const operationScope=scopeRef.current, submittedStudent=selected, submittedDay=day, submittedClass=classId, submittedAccount=user!.id;
   const intentScope={accountId:submittedAccount,classId:submittedClass,day:submittedDay};
-  const intent=beginWriteIntent(browserSessionStorage(),'submit',intentScope,submittedStudent);
+  const intent=beginWriteIntent(browserDurablePendingStorage(),'submit',intentScope,submittedStudent);
   if(!intent.ok){
    setRecoveryRevision(v=>v+1);
    setProblem(intent.reason==='storage'?'当前浏览器不能安全保存未确认操作标记，已阻止本次提交；请检查隐私模式或浏览器存储设置。':intent.reason==='invalid'?'发现损坏或过期的未确认考勤标记。为避免重复写入，已保留该标记并停止本次提交；请先在旧版核对记录。':'本班本日还有尚未确认的提交，请先核对服务器结果。');
@@ -418,7 +434,7 @@ export default function App(){
   setBusyId('submit');setProblem('');setFeedback('');
   try{
    await withUncertainWriteDeadline(()=>bridges.writer.submit({classId:submittedClass,studentId:submittedStudent,entryType:'考勤',date:submittedDay,status:attendance,note}));
-   const markerCleared=finishKnownWrite(browserSessionStorage(),'submit',intentScope,submittedStudent);
+   const markerCleared=finishKnownWrite(browserDurablePendingStorage(),'submit',intentScope,submittedStudent);
    setRecoveryRevision(v=>v+1);
    if(!markerCleared){
     if(scopeRef.current===operationScope){
@@ -439,7 +455,7 @@ export default function App(){
    }
   }catch(e){
    const unknown=uncertainWriteOutcome(e);
-   if(!unknown){finishKnownWrite(browserSessionStorage(),'submit',intentScope,submittedStudent);setRecoveryRevision(v=>v+1)}
+   if(!unknown){finishKnownWrite(browserDurablePendingStorage(),'submit',intentScope,submittedStudent);setRecoveryRevision(v=>v+1)}
    if(scopeRef.current===operationScope){
     if(unknown){
      setUncertainSubmit({accountId:submittedAccount,classId:submittedClass,day:submittedDay,studentId:submittedStudent});
@@ -449,6 +465,9 @@ export default function App(){
   }finally{operationLock.current=false;setBusyId('')}
  }
  async function reconcileUncertainSubmission(){
+  if(offline||(typeof navigator!=='undefined'&&navigator.onLine===false)){
+   setProblem('网络仍未恢复，无法执行只读核对。未确认操作标记会继续保留。');return;
+  }
   if(!uncertainSubmit||!bridges||!user||operationLock.current||authorizationBlocked||authorizationChecking)return;
   const pending=uncertainSubmit;
   if(pending.accountId!==user.id||pending.classId!==classId||pending.day!==day)return;
@@ -458,7 +477,7 @@ export default function App(){
    if(scopeRef.current!==`${pending.accountId}:${pending.classId}:${pending.day}`)return;
    if(hasConfirmedAttendance(records)){
     setSubmittedSession(prev=>markSubmissionConfirmed(prev,pending.studentId));
-    const cleared=finishKnownWrite(browserSessionStorage(),'submit',{accountId:pending.accountId,classId:pending.classId,day:pending.day},pending.studentId);
+    const cleared=finishKnownWrite(browserDurablePendingStorage(),'submit',{accountId:pending.accountId,classId:pending.classId,day:pending.day},pending.studentId);
     setRecoveryRevision(v=>v+1);
     if(!cleared){
      setProblem('服务器已确认存在本次考勤申请，但本机未确认操作标记清除失败；继续锁定重复提交。请检查浏览器存储后重新核对。');
@@ -475,13 +494,16 @@ export default function App(){
   }finally{operationLock.current=false;setBusyId('')}
  }
  async function review(id:string,action:'approve'|'reject'){
+  if(offline||(typeof navigator!=='undefined'&&navigator.onLine===false)){
+   setProblem('设备当前离线：已阻止审批请求。恢复网络并重新核对申请后再操作。');return;
+  }
   if(!bridges||!canWrite||!owned||!canReviewSubmission(items,id,action)||operationLock.current)return;
   if(uncertainReview&&uncertainReview.accountId===user?.id&&uncertainReview.classId===classId){
    setProblem('本班尚有未确认的审核结果，请先核对服务器状态，避免覆盖未确认记录。');return;
   }
   const account=user!.id, submittedClass=classId,operationScope=scopeRef.current;
   const intentScope={accountId:account,classId:submittedClass};
-  const intent=beginWriteIntent(browserSessionStorage(),'review',intentScope,id);
+  const intent=beginWriteIntent(browserDurablePendingStorage(),'review',intentScope,id);
   if(!intent.ok){
    setRecoveryRevision(v=>v+1);
    setProblem(intent.reason==='storage'?'当前浏览器不能安全保存未确认审核标记，已阻止本次审核；请检查浏览器存储设置。':intent.reason==='invalid'?'发现损坏或过期的未确认审核标记。已保留标记并暂停本班审核；请先在旧版核对原申请状态。':'本班有上一笔审核结果尚未确认，请先核对服务器状态。');
@@ -492,7 +514,7 @@ export default function App(){
   setBusyId(id);setProblem('');setFeedback('');
   try{
    await withUncertainWriteDeadline(()=>bridges.writer.review(id,action,reviewNotes[id]??''));
-   const markerCleared=finishKnownWrite(browserSessionStorage(),'review',intentScope,id);
+   const markerCleared=finishKnownWrite(browserDurablePendingStorage(),'review',intentScope,id);
    setRecoveryRevision(v=>v+1);
    if(!markerCleared){
     if(activeAccountId.current===account&&scopeRef.current.startsWith(`${account}:${submittedClass}:`)){
@@ -511,7 +533,7 @@ export default function App(){
    }
   }catch(e){
    const unknown=uncertainWriteOutcome(e);
-   if(!unknown){finishKnownWrite(browserSessionStorage(),'review',intentScope,id);setRecoveryRevision(v=>v+1)}
+   if(!unknown){finishKnownWrite(browserDurablePendingStorage(),'review',intentScope,id);setRecoveryRevision(v=>v+1)}
    if(activeAccountId.current===account&&scopeRef.current.startsWith(`${account}:${submittedClass}:`)){
     if(unknown){
      setUncertainReview({accountId:account,classId:submittedClass,id});
@@ -521,6 +543,9 @@ export default function App(){
   }finally{operationLock.current=false;setBusyId('')}
  }
  async function reconcileUncertainReview(){
+  if(offline||(typeof navigator!=='undefined'&&navigator.onLine===false)){
+   setProblem('网络仍未恢复，无法核对审核入账；操作锁会继续保留。');return;
+  }
   if(!bridges||!user||!uncertainReview||operationLock.current||authorizationBlocked||authorizationChecking)return;
   const pending=uncertainReview;
   if(pending.accountId!==user.id||pending.classId!==classId)return;
@@ -531,7 +556,7 @@ export default function App(){
    if(record.status==='已通过'||record.status==='已驳回'){
     // verifyReview has independently checked the official attendance row
     // for "已通过". The record alone is not proof of posting.
-    const cleared=finishKnownWrite(browserSessionStorage(),'review',{accountId:pending.accountId,classId:pending.classId},pending.id);
+    const cleared=finishKnownWrite(browserDurablePendingStorage(),'review',{accountId:pending.accountId,classId:pending.classId},pending.id);
     setRecoveryRevision(v=>v+1);
     if(!cleared){
      setProblem('审核记录已核实，但本机未确认审核标记无法安全清除；继续锁定，切勿重复审批。');
@@ -553,7 +578,7 @@ export default function App(){
  // Page count is now owned by ReviewPanel.
  useEffect(()=>{
   setSubmittedSession([]);setSelected('');setAttendance('出勤');setNote('');
-  const marker=user?.id&&classId&&isValidDate(day)?inspectPendingMarker(browserSessionStorage(),'submit',{accountId:user.id,classId,day}):null;
+  const marker=user?.id&&classId&&isValidDate(day)?inspectPendingMarker(browserDurablePendingStorage(),'submit',{accountId:user.id,classId,day}):null;
   setUncertainSubmit(marker?.id&&user?{accountId:user.id,classId,day,studentId:marker.id}:null);
  },[classId,day,user?.id]);
  function selectView(next:View){if(!pilotRouteAllowed(next,rcCorePilot))return;requestSeq.current++;setDossierId('');setView(next);setMoreOpen(nav.slice(4).some(([key])=>key===next));setPage(1);setMobile(false);setFeedback('')}
@@ -595,7 +620,7 @@ export default function App(){
  <div className="main"><header className="topbar"><button className="icon-btn hamburger" onClick={()=>setMobile(true)} aria-label="打开菜单"><Menu size={22}/></button><span>智慧班务 / <strong>{nav.find(x=>x[0]===view)?.[1]}</strong></span><div className="top-right"><span className="version">V7.0 · Alpha 47</span><button className="icon-btn" onClick={()=>void verifiedRefresh()} title="重新校验授权并刷新" aria-label="刷新数据"><RefreshCw size={18}/></button></div></header><main className="content"><div className="top-heading"><div><div className="eyebrow">CLASS WORKSPACE / 安全并行改造</div><h1>{nav.find(x=>x[0]===view)?.[1]}</h1><p>常用事项集中操作，数据按登录身份和班级权限展示。</p></div><label className="class-picker">当前班级<select value={classId} onChange={e=>{invalidateSelectedClass(authorizationSeq,requestSeq);setAuthorizationChecking(false);setLoading(false);setProblem('');loadedScopeRef.current='';setStudents([]);setRoster([]);setRosterLoaded(false);setItems([]);setTotal(null);setAudits([]);setAuditTotal(null);setPendingCount(null);setClassId(e.target.value);setPage(1);setSelected('');setSubmittedSession([])}}><option value="">请选择班级</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{delegated.map(c=><option key={c.class_id} value={c.class_id}>授权班级 · {c.duty||c.class_id.slice(0,8)}</option>)}</select></label></div>
  <div className="notice">当前为 Alpha 47 开发版本。{writesEnabled?'写入开关已开启：仍需先完成隔离环境的权限与事务验收。':'默认只读：正式提交和审批已锁定。'} {legacyNotice}</div>
  <RecoveryInbox items={recoveryQueue.items} unavailable={recoveryQueue.unavailable} truncated={recoveryQueue.truncated} classNames={recoveryClassNames} onLocate={locateRecovery}/>
- <WorkspaceActionFeedback problem={problem} feedback={feedback}
+ <WorkspaceActionFeedback offline={offline} problem={problem} feedback={feedback}
   pendingKind={pendingFeedbackKind}
   refreshing={loading||authorizationChecking}
   onRefreshAuthorized={()=>void verifiedRefresh()}
@@ -635,8 +660,8 @@ export default function App(){
    {owned&&!rcCorePilot&&studentTab==='relations'&&<RelationshipCenterPanel key={`${user.id}:${classId}:relations`} load={fetchRelationships} onStudent={openEventStudent} onEvents={openLinkedEvents} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>}
    {owned&&!rcCorePilot&&studentTab==='guardians'&&<GuardianLinksPanel key={`${user.id}:${classId}:guardians:${guardianFocusStudentId}`} api={bridges!.guardians} classId={classId} students={roster} canWrite={moduleWrites.guardians} initialStudentId={guardianFocusStudentId} onStudent={openEventStudent}/>}  
   </>}
- {view==='entry'&&<AttendanceEntryPanel roster={roster} completed={submittedSession} uncertainStudentId={uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day?uncertainSubmit.studentId:null} verifyUncertain={()=>void reconcileUncertainSubmission()} selected={selected} setSelected={setSelected} loading={loading} busy={Boolean(busyId)} day={day} setDay={setDay} attendance={attendance} setAttendance={setAttendance} note={note} setNote={setNote} classId={classId} owned={owned} canSubmit={canSubmit&&!Boolean(uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day)} submit={()=>void submit()}/> }
- {view==='review'&&<ReviewPanel owned={owned} items={items} names={names} total={total} page={page} pageSize={pageSize} filter={filter} loading={loading} busy={Boolean(busyId)} cadreDirectory={cadreDirectory} uncertainReviewId={uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId?uncertainReview.id:null} verifyReview={()=>void reconcileUncertainReview()} canWrite={canWrite&&!Boolean(uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId)} notes={reviewNotes} setNotes={setReviewNotes} setFilter={setFilter} setPage={setPage} setPageSize={setPageSize} review={(id,action)=>void review(id,action)}/> }
+ {view==='entry'&&<AttendanceEntryPanel offline={offline} roster={roster} completed={submittedSession} uncertainStudentId={uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day?uncertainSubmit.studentId:null} verifyUncertain={()=>void reconcileUncertainSubmission()} selected={selected} setSelected={setSelected} loading={loading} busy={Boolean(busyId)} day={day} setDay={setDay} attendance={attendance} setAttendance={setAttendance} note={note} setNote={setNote} classId={classId} owned={owned} canSubmit={canSubmit&&!Boolean(uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day)} submit={()=>void submit()}/> }
+ {view==='review'&&<ReviewPanel offline={offline} owned={owned} items={items} names={names} total={total} page={page} pageSize={pageSize} filter={filter} loading={loading} busy={Boolean(busyId)} cadreDirectory={cadreDirectory} uncertainReviewId={uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId?uncertainReview.id:null} verifyReview={()=>void reconcileUncertainReview()} canWrite={canWrite&&!Boolean(uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId)} notes={reviewNotes} setNotes={setReviewNotes} setFilter={setFilter} setPage={setPage} setPageSize={setPageSize} review={(id,action)=>void review(id,action)}/> }
  {view==='records'&&rcCorePilot&&(owned?
    <ClassRecordsPanel key={`${user.id}:${classId}:${recordFocusKind}:core`} load={fetchClassRecords} initialKind={recordFocusKind}/>
    :<section className="panel" aria-label="试运行本人提交记录"><h2>我的提交记录</h2><p className="muted">核心试运行中，班干部请在“审核中心”查看本人申请进度。完整事件模块尚未开放。</p><Button secondary onClick={()=>selectView('review')}>查看本人申请</Button></section>)}
