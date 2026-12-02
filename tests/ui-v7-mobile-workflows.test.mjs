@@ -51,8 +51,8 @@ test('approve or reject actions must first arm a matching read-only inline confi
 });
 test('mobile UI and public preview share real controls, without unauthorized data',()=>{
  assert.match(preview,/<EntryProgress preview roster=\{\[\]\} completed=\{\[\]\}/);
- assert.match(preview,/审核需再次核对/);
- assert.match(preview,/没有可用数据/); // do not falsely claim live data
+ assert.match(preview,/正式审批需再次核对/);
+ assert.match(preview,/尚未连接已授权学生名单/); // do not falsely claim live data
  assert.match(css,/\.v7-entry-actions\{display:grid/);
  assert.match(css,/\.v7-entry-picker/);
  assert.match(css,/\.v7-workflow-panel>\.form-actions\{position:sticky/);
