@@ -8,6 +8,7 @@ import {DashboardOverview} from './DashboardOverview';
 import {WorkspaceNavigation} from './WorkspaceNavigation';
 import {WorkflowHeading} from './WorkflowHeading';
 import {EntryProgress} from './EntryProgress';
+import {attendanceStatuses} from '../lib/domain.mjs';
 import {EventRelationshipPreview} from './EventRelationshipPreview';
 import {TaskInboxPreview} from './TaskInboxPreview';
 import {CaseDeadlinePreview,CaseOverviewPreview} from './CaseDeadlinePreview';
@@ -60,7 +61,15 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
        <TaskInboxPreview/><CaseDeadlinePreview/><CaseNudgeInboxPreview/>
       </details></>}
     {tab==='students'&&<><StudentsPanel students={[]} preview search={search} onSearch={setSearch} loading={false}/><StudentGrowthPreview/></>}
-    {tab==='attendance'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="entry" preview title="考勤连续登记" description="可展开学生搜索布局，下一位登记与正式提交需要真实授权名单。"/><EntryProgress preview roster={[]} completed={[]} selected="" onSelect={()=>{}} loading={false}/><div className="preview-empty">尚未连接已授权学生名单。不能登记、核对或提交任何考勤。</div><button type="button" disabled className="button">提交考勤（不可用）</button></section>}
+    {tab==='attendance'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="entry" preview title="考勤连续登记" description="可展开学生搜索布局，下一位登记与正式提交需要真实授权名单。"/><EntryProgress preview roster={[]} completed={[]} selected="" onSelect={()=>{}} loading={false}/>
+     <div className="fields v7-entry-fields" aria-label="考勤字段安全布局预览">
+      <label>选择学生<select disabled value=""><option value="">未连接授权名单</option></select></label>
+      <label>日期<input type="date" disabled value="" readOnly/></label>
+      <label className="wide">情况备注<textarea disabled rows={2} placeholder="登录授权后填写实际情况"/></label>
+     </div>
+     <div className="attendance-mobile-status" role="group" aria-label="考勤状态布局预览">{attendanceStatuses.map((v:string)=><button type="button" key={v} disabled>{v}</button>)}</div>
+     <div className="v7-entry-readiness" role="status"><span className="v7-readiness-dot"/>尚未连接已授权学生名单。不能登记、核对或提交任何考勤。</div>
+     <button type="button" disabled className="button">提交考勤（不可用）</button></section>}
     {tab==='review'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="review" preview title="审核与班干部协作" description="审核积压、重复申请及按提交人核对，示例页不生成虚构待办。"/><div className="v7-review-count"><span>当前筛选</span><strong>数量未知</strong></div><div className="preview-empty">暂无已授权的审核记录。这里不会生成虚构的待办或审核结果。</div><div className="v7-review-confirm" role="note"><strong>操作保护：正式审批需再次核对</strong><p>真实系统会显示学生、日期和考勤状态的二次确认，明确批准后才提交服务器；无数据预览不能触发审批。</p><button disabled type="button" className="button">确认入账（不可用）</button></div></section>}
     {tab==='records'&&<section className="panel class-records v7-records-center"><WorkspaceSectionHeading area="records" preview title="班务记录中心" description="六类业务分类查看、筛选和分页；此页只体验布局，不读取或导出记录。" meta="记录总数未知"/><div className="v7-records-caption"><strong>业务分类</strong><span>选择分类以预览页面结构</span></div><div className="record-tabs" role="group" aria-label="预览班务分类">{['考勤','请假','违纪','积分','值日','家校沟通'].map(x=><button key={x} type="button" aria-pressed={kind===x} className={kind===x?'active':''} onClick={()=>setKind(x)}>{x}</button>)}</div><div className="preview-empty">“{kind}”当前无可用数据。正式业务操作和导出均已禁用。</div></section>}
     {tab==='reports'&&<ReportsPanel preview items={[]} rosterCount={0} rosterLoaded={false} pendingCount={null} owned={false} total={null} loading={false} onReview={()=>change('review')}/>}
