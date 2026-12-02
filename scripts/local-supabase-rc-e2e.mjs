@@ -13,6 +13,7 @@ import {createClient} from '@supabase/supabase-js';
 import {isLoopbackSupabaseUrl} from './local-pilot-preflight.mjs';
 import {validateLocalReadOnlyConfig,runLocalReadOnlyAcceptance} from './local-pilot-readonly-check.mjs';
 import {createSafeWorkflow} from '../src/lib/safe-workflow.mjs';
+import {simulateLostSuccessfulResponseOnce,expectUncertainOutcome} from './local-rc-transport-faults.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const root=join(here,'..');
@@ -86,6 +87,15 @@ async function seedFakeAccountsAndRows(status){
   if(error||!data?.user?.id)throw Error('本地虚构 '+role+' Auth 账号创建失败');
   accounts[role]={email,password,id:data.user.id};
  }
+ // A fifth unique AUTH user is used exclusively for cross-cadre concurrency.
+ // The four mandatory acceptance identities above remain unchanged.
+ const peerEmail='v7-peer@example.invalid';
+ const peerPassword='LOCAL-synthetic-'+randomBytes(22).toString('hex');
+ const peerCreated=await admin.auth.admin.createUser({
+   email:peerEmail,password:peerPassword,email_confirm:true
+ });
+ if(peerCreated.error||!peerCreated.data?.user?.id)throw Error('第二名虚构干部 Auth 创建失败');
+ accounts.PEER={email:peerEmail,password:peerPassword,id:peerCreated.data.user.id};
  const values=await admin.from('classes').insert([
   {id:CLASS_A,owner_id:accounts.OWNER.id,name:'A-虚构测试班'},
   {id:CLASS_B,owner_id:accounts.OUTSIDER.id,name:'B-虚构测试班'}
@@ -99,8 +109,9 @@ async function seedFakeAccountsAndRows(status){
   throw Error('测试学生数量异常');
  if(ensureSuccess(await admin.from('class_delegates').insert([
   {class_id:CLASS_A,user_id:accounts.CADRE.id,student_id:A_STUDENTS[0],duty:'班长',enabled:true},
-  {class_id:CLASS_A,user_id:accounts.REVOKED.id,student_id:A_STUDENTS[1],duty:'已停用干部',enabled:false}
- ]).select('id'),'创建启用和停用干部').length!==2)throw Error('干部样本数异常');
+  {class_id:CLASS_A,user_id:accounts.REVOKED.id,student_id:A_STUDENTS[1],duty:'已停用干部',enabled:false},
+  {class_id:CLASS_A,user_id:accounts.PEER.id,student_id:A_STUDENTS[1],duty:'协作干部',enabled:true}
+ ]).select('id'),'创建启用和停用干部').length!==3)throw Error('干部样本数异常');
  if(ensureSuccess(await admin.from('cadre_submissions').insert([
   {class_id:CLASS_A,student_id:A_STUDENTS[0],submitted_by:accounts.CADRE.id,
    entry_type:'考勤',occurred_on:'2026-11-27',details:{status:'迟到'},status:'待审核'},
@@ -129,15 +140,20 @@ function makeReadOnlyEnv(status,accounts){
 }
 async function businessTransactionSmoke(status,accounts){
  const open=()=>createClient(status.url,status.key,clientOptions);
- const owner=open(),cadre=open(),outsider=open(),revoked=open();
- const clients=[owner,cadre,outsider,revoked];
+ const owner=open(),cadre=open(),outsider=open(),revoked=open(),peer=open();
+ const clients=[owner,cadre,outsider,revoked,peer];
  try{
-  for(let i=0;i<clients.length;i++){
+  for(let i=0;i<roles.length;i++){
    const role=roles[i],a=accounts[role];
    const result=await clients[i].auth.signInWithPassword({email:a.email,password:a.password});
    if(result.error||result.data?.user?.id!==a.id)throw Error('事务阶段 '+role+' 登录失败');
   }
-  const ownerFlow=createSafeWorkflow(owner),cadreFlow=createSafeWorkflow(cadre);
+  const peerSignIn=await peer.auth.signInWithPassword({
+   email:accounts.PEER.email,password:accounts.PEER.password
+  });
+  if(peerSignIn.error||peerSignIn.data?.user?.id!==accounts.PEER.id)
+   throw Error('并发协作干部登录失败');
+  const ownerFlow=createSafeWorkflow(owner),cadreFlow=createSafeWorkflow(cadre),peerFlow=createSafeWorkflow(peer);
   const before=await cadreFlow.verifySubmission({classId:CLASS_A,studentId:A_STUDENTS[0],date:'2026-12-02'});
   assert.equal(before.length,0,'虚构测试开始前不能有当日正式申请');
   const submitted=await cadreFlow.submit({classId:CLASS_A,studentId:A_STUDENTS[0],
