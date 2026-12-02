@@ -1,4 +1,3 @@
-import {useEffect,useState} from 'react';
 import {AlertTriangle,CheckCircle2,CloudOff,RefreshCw,SearchCheck} from 'lucide-react';
 import {selectOperationFeedback} from '../lib/action-feedback-model.mjs';
 
@@ -10,20 +9,13 @@ type Props={
  onLocatePending:()=>void;
  onRefreshAuthorized:()=>void;
  refreshing:boolean;
+ offline:boolean;
 };
 
 /** A mobile-visible status panel. Never retries a write or infers that "online" means saved. */
 export function WorkspaceActionFeedback({
- problem,feedback,pendingKind,onLocatePending,onRefreshAuthorized,refreshing
+ problem,feedback,pendingKind,onLocatePending,onRefreshAuthorized,refreshing,offline
 }:Props){
- const [offline,setOffline]=useState(()=>typeof navigator!=='undefined'&&navigator.onLine===false);
- useEffect(()=>{
-  if(typeof window==='undefined')return;
-  const change=()=>setOffline(navigator.onLine===false);
-  window.addEventListener('online',change);
-  window.addEventListener('offline',change);
-  return ()=>{window.removeEventListener('online',change);window.removeEventListener('offline',change)};
- },[]);
  const status=selectOperationFeedback({problem,feedback,pendingKind});
  if(!status&&!offline)return null;
  return <div className="v7-status-shell" aria-label="本次操作反馈">
