@@ -1,6 +1,8 @@
 import {useState} from 'react';
-import {LayoutDashboard,Users,ClipboardCheck,ClipboardList,BookOpen,CalendarCheck,Menu,X,ArrowLeft,ShieldCheck,Workflow,Network,ContactRound} from 'lucide-react';
+import {LayoutDashboard,Users,ClipboardCheck,ClipboardList,BookOpen,CalendarCheck,Menu,X,ArrowLeft,ShieldCheck,Workflow,Network,ContactRound,BarChart3} from 'lucide-react';
 import {StudentsPanel} from './StudentsPanel';
+import {ReportsPanel} from './ReportsPanel';
+import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
 import {DashboardOverview} from './DashboardOverview';
 import {WorkflowHeading} from './WorkflowHeading';
 import {EventRelationshipPreview} from './EventRelationshipPreview';
@@ -16,6 +18,7 @@ const TABS=[
  ['attendance','考勤登记',ClipboardCheck],
  ['review','审核中心',ClipboardList],
  ['records','班务记录',BookOpen],
+ ['reports','数据分析',BarChart3],
  ['duty','值日管理',CalendarCheck],
  ['events','事件中心',Workflow],
  ['relations','用户关系',Network],
@@ -48,10 +51,11 @@ export function SafePreviewWorkspace({onExit}:{onExit:()=>void}){
       <details className="bento-secondary-preview"><summary>展开其他班级事务布局预览</summary>
        <TaskInboxPreview/><CaseDeadlinePreview/><CaseNudgeInboxPreview/>
       </details></>}
-    {tab==='students'&&<><StudentsPanel students={[]} search={search} onSearch={setSearch} loading={false}/><StudentGrowthPreview/></>}
+    {tab==='students'&&<><StudentsPanel students={[]} preview search={search} onSearch={setSearch} loading={false}/><StudentGrowthPreview/></>}
     {tab==='attendance'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="entry" preview title="考勤连续登记" description="可体验登记操作布局；正式系统支持姓名筛选、未登记定位和状态记录。"/><div className="preview-steps"><span>日期选择</span><span>选择学生</span><span>登记类型</span><span>提交待审核</span></div><div className="preview-empty">尚未连接已授权学生名单。考勤提交已禁用。</div><button disabled className="button">提交考勤（不可用）</button></section>}
     {tab==='review'&&<section className="panel v7-workflow-panel"><WorkflowHeading mode="review" preview title="审核与班干部协作" description="审核积压、重复申请及按提交人核对，示例页不生成虚构待办。"/><div className="v7-review-count"><span>当前筛选</span><strong>数量未知</strong></div><div className="preview-empty">暂无已授权的审核记录。这里不会生成虚构的待办或审核结果。</div><button disabled className="button">批准并入账（不可用）</button></section>}
-    {tab==='records'&&<section className="panel"><div className="panel-head"><div><h2>班务记录中心</h2><p>六类业务的只读筛选、分页、核对与安全导出</p></div><span className="count">只读版式</span></div><div className="record-tabs" role="group" aria-label="预览班务分类">{['考勤','请假','违纪','积分','值日','家校沟通'].map(x=><button key={x} type="button" aria-pressed={kind===x} className={kind===x?'active':''} onClick={()=>setKind(x)}>{x}</button>)}</div><div className="preview-empty">“{kind}”当前无可用数据。正式业务操作和导出均已禁用。</div></section>}
+    {tab==='records'&&<section className="panel class-records v7-records-center"><WorkspaceSectionHeading area="records" preview title="班务记录中心" description="六类业务分类查看、筛选和分页；此页只体验布局，不读取或导出记录。" meta="记录总数未知"/><div className="v7-records-caption"><strong>业务分类</strong><span>选择分类以预览页面结构</span></div><div className="record-tabs" role="group" aria-label="预览班务分类">{['考勤','请假','违纪','积分','值日','家校沟通'].map(x=><button key={x} type="button" aria-pressed={kind===x} className={kind===x?'active':''} onClick={()=>setKind(x)}>{x}</button>)}</div><div className="preview-empty">“{kind}”当前无可用数据。正式业务操作和导出均已禁用。</div></section>}
+    {tab==='reports'&&<ReportsPanel preview items={[]} rosterCount={0} rosterLoaded={false} pendingCount={null} owned={false} total={null} loading={false} onReview={()=>change('review')}/>}
     {tab==='events'&&<><EventRelationshipPreview key="flow" mode="events"/><CaseOverviewPreview/><WeeklyCaseArchivePreview/></>}
     {tab==='relations'&&<EventRelationshipPreview key="links" mode="relations"/>}
     {tab==='guardians'&&<section className="panel guardian-center"><div className="panel-head"><div><h2>家庭联系人关系</h2><p>班主任登记、核实、停用 · 家长账号尚未绑定</p></div><span className="count">只读预览</span></div><div className="preview-empty">尚未连接授权班级或家庭联系人。本模块不会猜测家长身份、展示真实电话或生成虚构的联系人关系。</div><button className="button" type="button" disabled>登记联系人（预览不可用）</button></section>}
