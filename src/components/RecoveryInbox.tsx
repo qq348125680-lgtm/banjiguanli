@@ -14,7 +14,7 @@ export function RecoveryInbox({items,unavailable,truncated,classNames,onLocate}:
  return <section className="recovery-inbox" role="region" aria-label="待核对操作提醒">
   <div className="recovery-summary">
    <strong>{items.length? `有 ${items.length} 笔操作需要核对`:'未确认操作标记暂时无法读取'}</strong>
-   <span>仅在当前登录账号有权限的班级中显示；不会自动重试或补写。</span>
+   <span>仅在当前登录账号有权限的班级中显示；本机标记可在关闭浏览器后恢复，仍不会自动重试或补写。</span>
   </div>
   {unavailable&&<p className="recovery-warning">本标签页存储读取不完整，已限制相关写入。请先检查浏览器设置，再到原系统核对。</p>}
   {truncated&&<p className="recovery-warning">本标签页标记过多，以下列表可能不完整，请使用原系统核实其余操作。</p>}
