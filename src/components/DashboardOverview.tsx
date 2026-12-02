@@ -13,6 +13,7 @@ type Props={
   countNote:string;
   pendingNote:string;
   preview?:boolean;
+  coreOnly?:boolean;
   onNavigate:(action:Action)=>void;
 };
 const entries=[
@@ -66,9 +67,9 @@ export function DashboardOverview(p:Props){
 
   <div className="bento-dashboard-grid">
    <section className="bento-section bento-quick-section">
-    <div className="bento-section-head"><div><span className="bento-overline">QUICK ACCESS</span><h3>常用工作入口</h3><p>把每天最常用的操作放在手边</p></div><span className="bento-section-pill">6 个快捷入口</span></div>
+    <div className="bento-section-head"><div><span className="bento-overline">QUICK ACCESS</span><h3>常用工作入口</h3><p>把每天最常用的操作放在手边</p></div><span className="bento-section-pill">{p.coreOnly?'3 个核心入口':'6 个快捷入口'}</span></div>
     <div className="bento-shortcuts">
-     {entries.map(({id,name,desc,Icon,tone})=><button key={id} type="button" className="bento-shortcut" onClick={()=>p.onNavigate(id)}>
+     {entries.map(({id,name,desc,Icon,tone})=>p.coreOnly&&id!=='entry'&&id!=='review'&&id!=='students'?null:<button key={id} type="button" className="bento-shortcut" onClick={()=>p.onNavigate(id)}>
       <span className={'bento-shortcut-icon tone-'+tone}><Icon size={21} strokeWidth={2}/></span>
       <span className="bento-shortcut-copy"><strong>{name}</strong><small>{desc}</small></span><ArrowRight size={15} className="bento-shortcut-arrow"/>
      </button>)}
@@ -84,7 +85,7 @@ export function DashboardOverview(p:Props){
      <span className="bento-focus-icon bento-focus-icon-green"><CheckCircle2 size={21}/></span>
      <div><strong>考勤先提交，再审核</strong><p>登记与批准分开处理，未确认操作需先核对服务器结果。</p></div>
     </div>
-    <div className="bento-focus-foot"><FileArchive size={16}/><span>成长档案和学期总结仍保留原有入口</span></div>
+    <div className="bento-focus-foot"><FileArchive size={16}/><span>{p.coreOnly?'当前只验收花名册、考勤、审核和只读记录。高级模块仍关闭。':'成长档案和学期总结仍保留原有入口'}</span></div>
    </section>
   </div>
  </div>;
