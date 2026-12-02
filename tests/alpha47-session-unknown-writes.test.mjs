@@ -53,12 +53,12 @@ test('Alpha47 actual UI restores, saves and clears pending status under exact lo
  const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
  // The UI now uses write-ahead markers and read-only inspection. The old
  // post-error save/clear contract would reintroduce a lost-marker crash risk.
- assert.match(app,/inspectPendingMarker\(browserSessionStorage\(\),'submit',\{accountId:user\.id,classId,day\}\)/);
- assert.match(app,/inspectPendingMarker\(browserSessionStorage\(\),'review',\{accountId:user\.id,classId\}\)/);
- assert.match(app,/beginWriteIntent\(browserSessionStorage\(\),'submit',intentScope,submittedStudent\)/);
- assert.match(app,/beginWriteIntent\(browserSessionStorage\(\),'review',intentScope,id\)/);
- assert.match(app,/finishKnownWrite\(browserSessionStorage\(\),'submit'/);
- assert.match(app,/finishKnownWrite\(browserSessionStorage\(\),'review'/);
- assert.match(app,/listAuthorizedPendingMarkers\(browserSessionStorage\(\),user\.id,authorizedClassIds\)/);
- assert.doesNotMatch(app,/savePendingMarker\(browserSessionStorage\(\),/);
+ assert.match(app,/inspectPendingMarker\(browserDurablePendingStorage\(\),'submit',\{accountId:user\.id,classId,day\}\)/);
+ assert.match(app,/inspectPendingMarker\(browserDurablePendingStorage\(\),'review',\{accountId:user\.id,classId\}\)/);
+ assert.match(app,/beginWriteIntent\(browserDurablePendingStorage\(\),'submit',intentScope,submittedStudent\)/);
+ assert.match(app,/beginWriteIntent\(browserDurablePendingStorage\(\),'review',intentScope,id\)/);
+ assert.match(app,/finishKnownWrite\(browserDurablePendingStorage\(\),'submit'/);
+ assert.match(app,/finishKnownWrite\(browserDurablePendingStorage\(\),'review'/);
+ assert.match(app,/listAuthorizedPendingMarkers\(browserDurablePendingStorage\(\),user\.id,authorizedClassIds\)/);
+ assert.doesNotMatch(app,/savePendingMarker\(browserDurablePendingStorage\(\),/);
 });
