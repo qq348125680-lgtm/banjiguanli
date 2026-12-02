@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Submission} from '../lib/bridge';
 import {canReviewSubmission} from '../lib/domain.mjs';
 import {Badge,Button} from './Common';
@@ -9,6 +9,12 @@ export function ReviewPanel(p:ReviewPanelProps){
  const pages=p.total===null?null:Math.max(1,Math.ceil(p.total/p.pageSize));
  const [confirm,setConfirm]=useState<{id:string;studentId:string;date:string;status:string;action:'approve'|'reject';note:string}|null>(null);
  const listRef=useRef<HTMLDivElement>(null);
+ const confirmRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!confirm)return;
+  const target=confirmRef.current;
+  if(target){target.scrollIntoView({block:'nearest'});target.focus({preventScroll:true})}
+ },[confirm]);
  const changePage=(next:number)=>{setConfirm(null);p.setPage(()=>next);listRef.current?.scrollIntoView({block:'start'});};
  const arm=(i:Submission,action:'approve'|'reject')=>{
   if(!p.canWrite||p.busy||p.loading||p.uncertainReviewId
@@ -45,10 +51,10 @@ export function ReviewPanel(p:ReviewPanelProps){
   {hints.get(i.id)?.duplicateOnPage&&<span>本页有同一学生、日期、类别的多条待审核申请，请人工检查</span>}
  </div>}
  {p.owned&&i.status==='待审核'&&i.entry_type!=='考勤'&&<p className="muted">该类型尚未迁移到 V7 审批接口，请在旧版正式系统处理，避免误提交。</p>}
- {p.owned&&i.status==='待审核'&&i.entry_type==='考勤'&&<div className="review-actions"><input aria-label="审核意见" placeholder="审核意见；驳回时必填" maxLength={500} value={p.notes[i.id]??''} onChange={e=>{setConfirm(null);p.setNotes(v=>({...v,[i.id]:e.target.value}))}}/>
+ {p.owned&&i.status==='待审核'&&i.entry_type==='考勤'&&<div className="review-actions"><div className="v7-review-note-field"><input aria-label="审核意见" placeholder="审核意见；驳回时必填" maxLength={500} value={p.notes[i.id]??''} onChange={e=>{setConfirm(null);p.setNotes(v=>({...v,[i.id]:e.target.value}))}}/><small className="v7-field-counter">{(p.notes[i.id]??'').length} / 500 字 · 驳回必须填写原因</small></div>
  <Button disabled={!p.canWrite||p.busy||p.loading||Boolean(p.uncertainReviewId)||Boolean(hints.get(i.id)?.missingStatus)||!canReviewSubmission(p.items,i.id,'approve')} onClick={()=>arm(i,'approve')}>批准并入账</Button>
  <Button secondary disabled={!p.canWrite||p.busy||p.loading||Boolean(p.uncertainReviewId)||!canReviewSubmission(p.items,i.id,'reject')||!(p.notes[i.id]??'').trim()} onClick={()=>arm(i,'reject')}>驳回</Button></div>}
- {currentConfirmation(i)&&<div className="v7-review-confirm" role="group" aria-label="审核前二次确认">
+ {currentConfirmation(i)&&<div className="v7-review-confirm" role="group" aria-label="审核前二次确认" ref={confirmRef} tabIndex={-1}>
   <strong>{currentConfirmation(i)?.action==='approve'?'确认正式入账':'确认驳回申请'}</strong>
   <p>请再次核对：{p.names.get(i.student_id)??'姓名尚未核实'} · {i.occurred_on} · {String(i.details?.status??'状态缺失')}。{currentConfirmation(i)?.action==='approve'?'批准后将写入正式考勤。':'驳回后不会新增正式考勤。'}</p>
   <div className="v7-review-confirm-actions">
