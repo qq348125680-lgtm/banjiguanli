@@ -10,6 +10,7 @@ import {SafePreviewWorkspace} from './components/SafePreviewWorkspace';
 import {DashboardOverview} from './components/DashboardOverview';
 import {WorkspaceNavigation} from './components/WorkspaceNavigation';
 import {WorkspaceActionFeedback} from './components/WorkspaceActionFeedback';
+import {rcWriteScope} from './lib/rc-write-scope.mjs';
 import {StudentDossierPanel} from './components/StudentDossierPanel';
 import {BulkGrowthReportPanel} from './components/BulkGrowthReportPanel';
 import {AuditPanel} from './components/AuditPanel';
@@ -245,7 +246,12 @@ export default function App(){
   return ()=>{active=false};
  },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking,view]);
  const canWrite=writesEnabled&&Boolean(bridges)&&Boolean(user)&&isAuthorizedClass&&!loading&&!authorizationChecking&&!authorizationBlocked;
- const canSubmit=canWrite&&canSubmitAsDelegate({owned,delegated,classId,writesEnabled});
+ const moduleWrites=rcWriteScope({
+  baseWriteAllowed:canWrite,
+  caseOptIn:import.meta.env.VITE_V7_ENABLE_CASE_WRITES==='true',
+  guardianOptIn:import.meta.env.VITE_V7_ENABLE_GUARDIAN_WRITES==='true'
+ });
+ const canSubmit=moduleWrites.attendance&&canSubmitAsDelegate({owned,delegated,classId,writesEnabled});
  useEffect(()=>{
   if(!client)return;
   const gate=createAuthBootstrapGate();
@@ -624,19 +630,19 @@ export default function App(){
    {owned&&dossierId&&<StudentDossierPanel student={students.find(st=>st.id===dossierId)} fetchPage={fetchDossierPage} fetchCaseSummary={fetchDossierCaseSummary} className={classes.find(c=>c.id===classId)?.name??'当前班级'} onOpenCases={openStudentCases} onOpenGuardians={openStudentGuardians} onClose={()=>setDossierId('')}/>}</>}
    {owned&&studentTab==='organization'&&<ClassOrganizationPanel key={`${user.id}:${classId}`} load={fetchClassOrganization}/>}
    {owned&&studentTab==='relations'&&<RelationshipCenterPanel key={`${user.id}:${classId}:relations`} load={fetchRelationships} onStudent={openEventStudent} onEvents={openLinkedEvents} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>}
-   {owned&&studentTab==='guardians'&&<GuardianLinksPanel key={`${user.id}:${classId}:guardians:${guardianFocusStudentId}`} api={bridges!.guardians} classId={classId} students={roster} canWrite={canWrite} initialStudentId={guardianFocusStudentId} onStudent={openEventStudent}/>}  
+   {owned&&studentTab==='guardians'&&<GuardianLinksPanel key={`${user.id}:${classId}:guardians:${guardianFocusStudentId}`} api={bridges!.guardians} classId={classId} students={roster} canWrite={moduleWrites.guardians} initialStudentId={guardianFocusStudentId} onStudent={openEventStudent}/>}  
   </>}
  {view==='entry'&&<AttendanceEntryPanel roster={roster} completed={submittedSession} uncertainStudentId={uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day?uncertainSubmit.studentId:null} verifyUncertain={()=>void reconcileUncertainSubmission()} selected={selected} setSelected={setSelected} loading={loading} busy={Boolean(busyId)} day={day} setDay={setDay} attendance={attendance} setAttendance={setAttendance} note={note} setNote={setNote} classId={classId} owned={owned} canSubmit={canSubmit&&!Boolean(uncertainSubmit?.accountId===user.id&&uncertainSubmit?.classId===classId&&uncertainSubmit?.day===day)} submit={()=>void submit()}/> }
  {view==='review'&&<ReviewPanel owned={owned} items={items} names={names} total={total} page={page} pageSize={pageSize} filter={filter} loading={loading} busy={Boolean(busyId)} cadreDirectory={cadreDirectory} uncertainReviewId={uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId?uncertainReview.id:null} verifyReview={()=>void reconcileUncertainReview()} canWrite={canWrite&&!Boolean(uncertainReview?.accountId===user.id&&uncertainReview?.classId===classId)} notes={reviewNotes} setNotes={setReviewNotes} setFilter={setFilter} setPage={setPage} setPageSize={setPageSize} review={(id,action)=>void review(id,action)}/> }
  {view==='records'&&(!owned?<><div className="student-center-tabs" role="group" aria-label="班干部事件子模块"><button type="button" aria-pressed={recordTab!=='cases'} className={recordTab!=='cases'?'active':''} onClick={()=>setRecordTab('events')}>我的事件</button><button type="button" aria-pressed={recordTab==='cases'} className={recordTab==='cases'?'active':''} onClick={()=>{setCaseStudentId('');setCaseFocusId('');setRecordTab('cases')}}>协作工单</button></div>
    {recordTab!=='cases'&&<EventCenterPanel key={`${user.id}:${classId}:own-events`} load={fetchEventFeed} owned={false} onStudent={openEventStudent} onRecord={openEventRecord} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>}
-   {recordTab==='cases'&&<EventCaseBoard key={`${user.id}:${classId}:cases`} api={bridges!.cases} classId={classId} userId={user.id} owned={false} canWrite={canWrite} students={roster} onStudent={openEventStudent} initialStudentId={caseStudentId} initialCaseId={caseFocusId} initialStatus={caseFilterStatus}/>}</>:<><div className="student-center-tabs" role="group" aria-label="班务记录子模块">
+   {recordTab==='cases'&&<EventCaseBoard key={`${user.id}:${classId}:cases`} api={bridges!.cases} classId={classId} userId={user.id} owned={false} canWrite={moduleWrites.cases} students={roster} onStudent={openEventStudent} initialStudentId={caseStudentId} initialCaseId={caseFocusId} initialStatus={caseFilterStatus}/>}</>:<><div className="student-center-tabs" role="group" aria-label="班务记录子模块">
    <button type="button" className={recordTab==='activity'?'active':''} aria-pressed={recordTab==='activity'} onClick={()=>setRecordTab('activity')}>业务记录</button>
    <button type="button" className={recordTab==='rules'?'active':''} aria-pressed={recordTab==='rules'} onClick={()=>setRecordTab('rules')}>积分与违纪规则</button><button type="button" className={recordTab==='events'?'active':''} aria-pressed={recordTab==='events'} onClick={()=>{setLinkedStudentId('');setRecordTab('events')}}>事件中心</button><button type="button" className={recordTab==='cases'?'active':''} aria-pressed={recordTab==='cases'} onClick={()=>{setCaseDraft(null);setCaseStudentId('');setCaseFocusId('');setRecordTab('cases')}}>事件工单</button></div>
    {recordTab==='activity'&&<ClassRecordsPanel key={`${user.id}:${classId}:${recordFocusKind}`} load={fetchClassRecords} initialKind={recordFocusKind}/>}
-   {recordTab==='events'&&<EventCenterPanel key={`${user.id}:${classId}:events`} load={fetchEventFeed} owned={owned} onStudent={openEventStudent} onRecord={openEventRecord} onCreateCase={canWrite?openCaseFromEvent:undefined} onOpenCase={openExactCase} onRelations={openLinkedRelations} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>} 
+   {recordTab==='events'&&<EventCenterPanel key={`${user.id}:${classId}:events`} load={fetchEventFeed} owned={owned} onStudent={openEventStudent} onRecord={openEventRecord} onCreateCase={moduleWrites.cases?openCaseFromEvent:undefined} onOpenCase={openExactCase} onRelations={openLinkedRelations} focusStudentId={linkedStudentId} onClearFocus={()=>setLinkedStudentId('')}/>} 
    {recordTab==='rules'&&<PointRulesPanel key={`${user.id}:${classId}`} load={fetchPointRules}/>}
-   {recordTab==='cases'&&<EventCaseBoard key={`${user.id}:${classId}:cases`} api={bridges!.cases} classId={classId} userId={user.id} owned={true} canWrite={canWrite} students={roster} onStudent={openEventStudent} initialDraft={caseDraft} initialStudentId={caseStudentId} initialCaseId={caseFocusId} initialStatus={caseFilterStatus}/>}</>)}
+   {recordTab==='cases'&&<EventCaseBoard key={`${user.id}:${classId}:cases`} api={bridges!.cases} classId={classId} userId={user.id} owned={true} canWrite={moduleWrites.cases} students={roster} onStudent={openEventStudent} initialDraft={caseDraft} initialStudentId={caseStudentId} initialCaseId={caseFocusId} initialStatus={caseFilterStatus}/>}</>)}
   {view==='archive'&&owned&&<>
    <div className="v7-module-tabs" role="group" aria-label="资料归档二级导航">
     <button type="button" aria-pressed={archiveTab==='closed'} className={archiveTab==='closed'?'active':''} onClick={()=>setArchiveTab('closed')}>结案工单档案</button>
