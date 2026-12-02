@@ -22,6 +22,8 @@ type Props={api:Api;classId:string;userId:string;owned:boolean;canWrite:boolean;
 const newKey=()=>crypto.randomUUID();
 export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStudent,initialDraft,initialStudentId='',initialCaseId='',initialStatus='全部'}:Props){
  const [cases,setCases]=useState<CaseRow[]>([]),[count,setCount]=useState<number|null>(null);
+ const caseListRef=useRef<HTMLDivElement>(null);
+ const goPage=(next:number)=>{setPage(next);caseListRef.current?.scrollIntoView({block:'start'});};
  const [filter,setFilter]=useState(CASE_STATES.includes(initialStatus)?initialStatus:'全部'),[page,setPage]=useState(1),[revision,setRevision]=useState(0);
  const [studentScope,setStudentScope]=useState(initialStudentId),[caseScope,setCaseScope]=useState(initialCaseId);
  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -166,7 +168,7 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
   {candidateError&&<p className="notice error" role="status">{candidateError}</p>}
   {error&&<p className="notice error" role="alert">{error}</p>}
   {notice&&<p className="notice success" role="status">{notice}</p>}
-  <div className="case-list">{cases.map(row=>{
+  <div className="case-list" ref={caseListRef} tabIndex={-1}>{cases.map(row=>{
    const isOwner=owned;
    const canAssign=canWrite&&isOwner&&['待分派','处理中','待复核'].includes(row.status);
    const canReply=canWrite&&row.status==='处理中'&&row.assigned_to===userId;
@@ -197,6 +199,6 @@ export function EventCaseBoard({api,classId,userId,owned,canWrite,students,onStu
    </article>
   })}</div>
   {!loading&&!error&&!cases.length&&<p className="preview-empty">当前没有可见工单，或筛选状态下暂无工单。</p>}
-  <div className="record-pagination" aria-label="工单分页"><button type="button" disabled={loading||page<=1} onClick={()=>setPage(v=>v-1)}>上一页</button><span>第 {page} / {pages??'—'} 页</span><button type="button" disabled={loading||!cases.length||(pages!==null&&page>=pages)} onClick={()=>setPage(v=>v+1)}>下一页</button></div>
+  <div className="record-pagination" aria-label="工单分页"><button type="button" disabled={loading||page<=1} onClick={()=>goPage(Math.max(1,page-1))}>上一页</button><span>第 {page} / {pages??'—'} 页</span><button type="button" disabled={loading||!cases.length||(pages!==null&&page>=pages)} onClick={()=>goPage(page+1)}>下一页</button></div>
  </section>;
 }
