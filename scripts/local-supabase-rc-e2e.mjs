@@ -175,6 +175,32 @@ async function businessTransactionSmoke(status,accounts){
   if(absent.error||absent.count!==0)throw Error('驳回申请错误地生成正式考勤');
   const forbidden=await revoked.rpc('v7_cadre_roster',{p_class_id:CLASS_A});
   assert.equal(String(forbidden.error?.code),'42501','停用干部仍可读取花名册');
+
+  // LIVE revocation with the ORIGINAL signed-in CADRE session: authorization
+  // must consult enabled=false in DB, rather than cached JWT/UI state.
+  const admin=createClient(status.url,status.adminKey,clientOptions);
+  const disabled=await admin.from('class_delegates').update({enabled:false})
+    .eq('class_id',CLASS_A).eq('user_id',accounts.CADRE.id).select('id,enabled');
+  if(disabled.error||disabled.data?.length!==1||disabled.data[0].enabled!==false)
+   throw Error('本地干部实时停用状态修改未生效');
+  const session=await cadre.auth.getUser();
+  assert.equal(session.data?.user?.id,accounts.CADRE.id,'验收必须使用停用前仍然有效的原会话');
+  const afterRoster=await cadre.rpc('v7_cadre_roster',{p_class_id:CLASS_A});
+  assert.equal(String(afterRoster.error?.code),'42501','停用后的旧 JWT 仍能调用花名册 RPC');
+  const ownAfter=await cadre.from('cadre_submissions').select('id')
+    .eq('class_id',CLASS_A).limit(20);
+  if(ownAfter.error||ownAfter.data?.length!==0)
+   throw Error('停用后旧会话仍能读取自身历史申请，RLS 已失效');
+  const afterInsert=await cadre.from('cadre_submissions').insert({
+    class_id:CLASS_A,student_id:A_STUDENTS[0],submitted_by:accounts.CADRE.id,
+    entry_type:'考勤',occurred_on:'2026-12-04',details:{status:'迟到'},status:'待审核'
+  }).select('id');
+  assert.equal(String(afterInsert.error?.code),'42501','停用后旧会话仍能写入申请');
+  const ownerHistory=await owner.from('cadre_submissions').select('id')
+    .eq('id',submitted.id);
+  if(ownerHistory.error||ownerHistory.data?.length!==1)
+   throw Error('停用后班主任应继续保留已审核业务历史');
+  console.log('PASS 原登录会话下实时停用干部：RPC、历史申请读取、再次写入均被数据库拒绝');
   console.log('PASS 本地真实 Auth 考勤提交→审批→正式记录、越权拒绝、重复阻断与驳回不入账');
  }finally{
   await Promise.allSettled(clients.map(c=>c.auth.signOut({scope:'local'})));
