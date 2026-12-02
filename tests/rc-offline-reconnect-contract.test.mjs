@@ -22,7 +22,7 @@ test('shared network gate prevents both forms from writing offline',()=>{
  assert.match(app,/<WorkspaceActionFeedback offline=\{offline\}/);
 });
 test('coming back online never reopens writes before scoped server refresh succeeds',()=>{
- assert.match(app,/if\(disconnected\)setNetworkNeedsRevalidation\(true\)/);
+ assert.match(app,/if\(disconnected\)\{networkRevisionRef\.current\+\+;setNetworkNeedsRevalidation\(true\);\}/);
  assert.match(app,/const loaded=await loadData/);
  assert.match(app,/connectionRevision===networkRevisionRef\.current\)setNetworkNeedsRevalidation\(false\)/);
  assert.match(app,/networkRevisionRef\.current\+\+/);
