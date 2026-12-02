@@ -19,9 +19,9 @@ test('uncertain review fetches the owner-scoped submission AND exact official at
 test('UI keeps uncertain submit/review locks if recovered marker cannot be cleared',()=>{
  const submit=app.slice(app.indexOf('async function reconcileUncertainSubmission'),app.indexOf('async function review',app.indexOf('async function reconcileUncertainSubmission')));
  const review=app.slice(app.indexOf('async function reconcileUncertainReview'),app.indexOf('const names=useMemo(',app.indexOf('async function reconcileUncertainReview')));
- assert.match(submit,/const cleared=finishKnownWrite\(browserSessionStorage\(\),'submit'/);
+ assert.match(submit,/const cleared=finishKnownWrite\(browserDurablePendingStorage\(\),'submit'/);
  assert.match(submit,/if\(!cleared\)\{[\s\S]*?return;[\s\S]*?\}\s*setUncertainSubmit\(null\)/);
- assert.match(review,/const cleared=finishKnownWrite\(browserSessionStorage\(\),'review'/);
+ assert.match(review,/const cleared=finishKnownWrite\(browserDurablePendingStorage\(\),'review'/);
  assert.match(review,/if\(!cleared\)\{[\s\S]*?return;[\s\S]*?\}\s*setUncertainReview\(null\)/);
  assert.match(review,/bridges\.writer\.verifyReview/);
 });
@@ -30,11 +30,11 @@ test('confirmed server ACK also keeps retry lock if browser marker cannot be saf
  const beginSubmit=app.indexOf("await withUncertainWriteDeadline(()=>bridges.writer.submit(");
  const endSubmit=app.indexOf("}catch(e){",beginSubmit);
  const submit=app.slice(beginSubmit,endSubmit);
- assert.match(submit,/const markerCleared=finishKnownWrite\(browserSessionStorage\(\),'submit'/);
+ assert.match(submit,/const markerCleared=finishKnownWrite\(browserDurablePendingStorage\(\),'submit'/);
  assert.match(submit,/if\(!markerCleared\)\{[\s\S]*?setUncertainSubmit\(\{accountId:submittedAccount,[\s\S]*?return;/);
  const beginReview=app.indexOf("await withUncertainWriteDeadline(()=>bridges.writer.review(");
  const endReview=app.indexOf("}catch(e){",beginReview);
  const review=app.slice(beginReview,endReview);
- assert.match(review,/const markerCleared=finishKnownWrite\(browserSessionStorage\(\),'review'/);
+ assert.match(review,/const markerCleared=finishKnownWrite\(browserDurablePendingStorage\(\),'review'/);
  assert.match(review,/if\(!markerCleared\)\{[\s\S]*?setUncertainReview\(\{accountId:account,[\s\S]*?return;/);
 });
