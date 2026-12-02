@@ -1,0 +1,37 @@
+# V7 RC：零云端项目的真实 Auth / RLS / 考勤事务联调（本地一次性临时环境）
+
+本轮增加了可以**自动准备四账号和虚构数据**的单命令本地联调，不再需要手工造 UID、登录邮箱或编写测试班级。所有数据都临时生成，与枣庄技师学院正式系统、既有 Supabase 云端业务项目无关。
+
+## 运行前需要什么
+- Windows 电脑安装 Docker Desktop 并已运行，安装 Supabase CLI 与 Node.js 22。
+- 在测试分支 `test/v7-build-verification` 运行 `npm install --no-audit --no-fund`。
+- 本地默认 Supabase 端口应可用；如果电脑已有本地项目占用端口，脚本会失败，不会主动停用其他项目。**不要使用学校真实学生数据。**
+
+## 在测试分支执行
+
+```powershell
+supabase --version
+supabase --help
+npm run local:auth-e2e
+```
+
+这个命令会在系统临时目录里独立运行 `supabase init`，调用 CLI `migration new` 生成迁移文件，分别放入：
+- `tests/local-supabase/real-auth-schema.sql`：真正利用 Supabase Auth 用户的最小 RLS 结构；**不覆盖 auth.uid()，不新建 authenticated/anon 角色**
+- `sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql`：仅在新建临时数据库测试班干部花名册和考勤审批事务
+
+之后执行 `supabase start`，读取**本地** URL 与临时 API key（不会输出 key 或保存到仓库），用本地 Auth Admin API 创建四名**完全虚构**且每次随机密码的账号，用测试公钥调用 PostgREST，进行：
+1. A、B 两班班主任；A 班启用干部、真实 `enabled=false` 停用干部，共四个真实 Auth JWT 账号
+2. 两班均有非空虚构学生；干部本人、已停用干部的历史申请用作非空权限正反对照
+3. 跨班访问、匿名访问、干部越权读学生、他人申请隔离
+4. 班干部提交虚构考勤，班主任审批，核对正式考勤恰好一条
+5. 重复提交、重复审批、跨班审批被拒绝，驳回不生成正式考勤
+
+无论成功失败，脚本都会尝试 `supabase stop --no-backup` 清理**此脚本自己创建的临时项目**，并删除系统临时目录；其他本地项目不应该受到影响。
+
+## 需要注意的边界
+
+- 脚本中临时 Auth 管理员密钥**仅用于本机虚构数据初始化**，不会导出到 `VITE_*`、GitHub Secrets、产物或构建日志；正式系统禁止使用这种方式初始化。
+- 该脚本不安装完整学校业务库、不联网创建云端项目、不迁移真实学生数据。
+- GitHub Actions 新增 `V7 RC real local Supabase Auth RLS and attendance E2E (disposable)`，只使用 GitHub Runner 的 Docker 和虚构数据；运行失败会阻止把本地 E2E 记为通过。
+- CI 成功只证明**临时真实 Supabase Auth + RLS + 一条考勤事务**，不能替代云端隔离验收、SECURITY DEFINER 函数审计、真实安卓/Windows 双端测试与正式发布审批。
+- GitHub Pages 仍是无真实学生数据的技术预览，不能视为正式运营入口。
