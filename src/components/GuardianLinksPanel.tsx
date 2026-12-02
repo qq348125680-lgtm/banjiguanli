@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {withReadDeadline} from '../lib/read-deadline.mjs';
 import {GUARDIAN_RELATIONS,GUARDIAN_STATUSES,maskGuardianPhone,validateGuardianInput} from '../lib/guardian-links-api.mjs';
 import type {StudentItem} from '../lib/bridge';
+import {WorkspaceModuleBanner} from './WorkspaceModuleBanner';
 
 type GuardianRow={id:string;class_id:string;student_id:string;contact_name:string;relation:string;contact_phone:string;verification_status:string;verified_at:string|null;created_at:string;updated_at:string};
 type Change={id:string;action:string;actor_id:string;from_status:string|null;to_status:string;note:string;created_at:string};
@@ -79,8 +80,8 @@ export function GuardianLinksPanel({api,classId,students,canWrite,initialStudent
   finally{setHistoryBusy(false)}
  };
  const pages=count===null?null:Math.max(1,Math.ceil(count/10));
- return <section className="panel guardian-center" aria-label="家庭联系人关系">
-  <div className="panel-head"><div><h2>家庭联系人关系</h2><p>班主任登记 → 核实身份 → 状态维护 → 留存核实流水</p></div><span className="count">{loading?'读取中':count===null?'总数未知':count+' 位联系人'}</span></div>
+ return <section className="panel guardian-center v7-module-panel" aria-label="家庭联系人关系">
+  <WorkspaceModuleBanner module="family" title="家庭联系人关系" description="从登记、身份核实到状态维护，每条记录保留原始操作流水。" meta={loading?'读取中':count===null?'联系人数量未知':count+' 位联系人'}/>
   <p className="muted">此处登记的是学生家庭联系人的核实状态，<strong>不代表家长已注册系统账号</strong>。不会从电话、姓名或沟通记录自动推断监护人关系。</p>
   {canWrite&&<form className="guardian-create" onSubmit={e=>{e.preventDefault();void create()}}>
    <strong>登记待核实联系人</strong>
