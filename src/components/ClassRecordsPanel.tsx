@@ -5,6 +5,7 @@ import type {StudentItem} from '../lib/bridge';
 import {DutyAdvisorPanel} from './DutyAdvisorPanel';
 import {AttendanceDigestPanel} from './AttendanceDigestPanel';
 import {RecordChecksPanel} from './RecordChecksPanel';
+import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
 type Filters={studentId?:string;startOn?:string;endOn?:string};
 type PageData={items:Record<string,unknown>[];count:number|null;page:number;pageSize:number;students:StudentItem[]};
 type Load=(kind:string,page:number,size:number,filters:Filters)=>Promise<PageData>;
@@ -33,10 +34,11 @@ export function ClassRecordsPanel({load,initialKind='考勤'}:{load:Load;initial
   const a=document.createElement('a');a.href=url;a.download=`班务记录_${kind}_第${page}页.csv`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
- return <section className="panel class-records" aria-label="班务记录中心">
-  <div className="panel-head"><div><h2>班务记录中心</h2><p>班主任授权只读 · 六类真实记录 · 每页独立查询</p></div><span className="count">只读</span></div>
+ return <section className="panel class-records v7-records-center" aria-label="班务记录中心">
+  <WorkspaceSectionHeading area="records" title="班务记录中心" description="六类业务集中查看，支持按学生、日期过滤与独立分页；不改变原始业务记录。" meta={busy?'正在读取':error?'读取失败':total===null?'记录总数未知':`符合条件 ${total} 条`}/>
+  <div className="v7-records-caption"><strong>业务分类</strong><span>切换类别后重新查询当前授权数据</span></div>
   <div className="record-tabs" role="group" aria-label="班务分类">{CLASS_RECORD_KINDS.map(item=><button key={item} type="button" aria-pressed={kind===item} className={kind===item?'active':''} onClick={()=>{setKind(item);setPage(1)}}>{item}</button>)}</div>
-  <div className="record-filters">
+  <div className="record-filters v7-record-filters">
    <label>学生 <select aria-label="按学生筛选班务记录" value={studentId} onChange={e=>{setStudentId(e.target.value);setPage(1)}}><option value="">全部在读学生</option>{studentId&&!roster.some(st=>st.id===studentId)&&<option value={studentId} disabled>已选学生（正在复核权限）</option>}{roster.map(st=><option key={st.id} value={st.id}>{st.student_no} · {st.name}</option>)}</select></label>
    <label>开始日期 <input aria-label="记录开始日期" type="date" value={startOn} onChange={e=>{setStartOn(e.target.value);setPage(1)}}/></label>
    <label>结束日期 <input aria-label="记录结束日期" type="date" value={endOn} onChange={e=>{setEndOn(e.target.value);setPage(1)}}/></label>
@@ -50,7 +52,7 @@ export function ClassRecordsPanel({load,initialKind='考勤'}:{load:Load;initial
   {kind==='家校沟通'&&<p className="record-sensitive">家校沟通含敏感谈话内容，仅班主任授权查看；本入口禁用导出。请勿在公共场合投屏或转发截图。</p>}
   {error&&<p role="alert" className="notice error">{error}</p>}
   {!busy&&!error&&result?.items.length===0&&<p className="muted">当前筛选下没有可见记录；已归档学生的历史记录请在旧版核对。</p>}
-  <div className="record-list">{result?.items.map((record,i)=>{
+  <div className="record-list v7-record-list">{result?.items.map((record,i)=>{
    const row=describeClassRecord(kind,record);
    const student=names.get(String(record.student_id??''))??'学生（未找到或已归档）';
    return <article className="record-item" key={String(record.id??i)}><div className="record-item-head"><strong>{student}</strong><time>{row.date}</time></div><p>{row.description}</p></article>;
