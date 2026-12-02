@@ -9,6 +9,7 @@ on:
       - 'scripts/local-pilot-readonly-check.mjs'
       - 'scripts/local-pilot-preflight.mjs'
       - 'tests/rc-local-auth-e2e-contract.test.mjs'
+      - 'package.json'
       - 'sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql'
       - 'src/lib/safe-workflow.mjs'
       - '.github/workflows/v7-rc-local-auth-e2e.yml'
