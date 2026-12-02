@@ -20,7 +20,7 @@ test('event case board uses existing class account scope and respects write togg
  const app=text('src/App.tsx'),panel=text('src/components/EventCaseBoard.tsx'),bridge=text('src/lib/bridge.ts');
  assert.match(bridge,/cases:createEventCaseApi\(client\)/);
  assert.match(app,/recordTab==='cases'&&<EventCaseBoard/);
- assert.match(app,/canWrite=\{canWrite\}/);
+ assert.match(app,/canWrite=\{moduleWrites\.cases\}/);
  assert.match(panel,/canWrite&&<form/);
  assert.match(panel,/onClick=\{\(\)=>void verify\(\)\}/);
  assert.match(panel,/api\.findByRequestKey/);
