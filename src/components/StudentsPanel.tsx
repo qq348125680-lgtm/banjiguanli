@@ -4,13 +4,13 @@ import {WorkspaceSectionHeading} from './WorkspaceSectionHeading';
 import type {StudentItem} from '../lib/bridge';
 import {pageStudents,PAGE_SIZES} from '../lib/list-view.mjs';
 
-export function StudentsPanel({students,search,onSearch,loading,onSelect,selectedId}:{students:StudentItem[];search:string;onSearch:(s:string)=>void;loading:boolean;onSelect?:(id:string)=>void;selectedId?:string}){
+export function StudentsPanel({students,search,onSearch,loading,onSelect,selectedId,preview=false}:{students:StudentItem[];search:string;onSearch:(s:string)=>void;loading:boolean;onSelect?:(id:string)=>void;selectedId?:string;preview?:boolean}){
  const [page,setPage]=useState(1);
  const [pageSize,setPageSize]=useState(10);
  useEffect(()=>setPage(1),[search,students]);
  const result=pageStudents(students,search,page,pageSize);
  return <section className="panel v7-student-center" aria-label="学生名单">
-  <WorkspaceSectionHeading area="students" title="学生中心" description="把花名册与成长档案收在一处。仅显示已授权的姓名、学号，不公开个人敏感资料。" meta={loading?'读取中':`当前筛选 ${result.total} 人`}/>
+  <WorkspaceSectionHeading area="students" preview={preview} title="学生中心" description="把花名册与成长档案收在一处。仅显示已授权的姓名、学号，不公开个人敏感资料。" meta={loading?'读取中':`当前筛选 ${result.total} 人`}/>
   <div className="v7-roster-toolbar-label"><span><Filter size={16}/> 学生筛选</span><small>输入姓名或学号，快速定位</small></div>
   <div className="roster-controls">
    <label className="search"><Search size={17}/><input value={search} onChange={e=>onSearch(e.target.value)} placeholder="搜索姓名、学号" aria-label="搜索学生"/></label>
