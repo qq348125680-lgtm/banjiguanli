@@ -47,10 +47,13 @@ test('closed case archives server page, teacher only, jump back to original case
  const app=read('src/App.tsx');
  const panel=read('src/components/ClosedCaseArchivePanel.tsx');
  const api=read('src/lib/event-case-api.mjs');
- assert.match(app,/view==='archive'&&owned&&<><ClosedCaseArchivePanel/);
+ assert.match(app,/view==='archive'&&owned&&<>/);
+ assert.match(app,/archiveTab==='closed'&&<ClosedCaseArchivePanel/);
+ assert.match(app,/archiveTab==='audit'&&<AuditPanel/);
  assert.match(app,/load=\{fetchClosedCaseArchive\}/);
- assert.match(app,/view==='reports'&&<><ReportsPanel/);
- assert.match(app,/<WeeklyCaseReportPanel key=/);
+ assert.match(app,/view==='reports'&&<>/);
+ assert.match(app,/\(!owned\|\|reportTab==='overview'\)&&<ReportsPanel/);
+ assert.match(app,/owned&&reportTab==='week'&&<WeeklyCaseReportPanel key=/);
  assert.match(panel,/只看家校沟通结案/);
  assert.match(panel,/onOpen\(item\.id\)/);
  assert.match(panel,/结案开始日期/);
