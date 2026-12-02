@@ -24,7 +24,8 @@ test('shared network gate prevents both forms from writing offline',()=>{
 test('coming back online never reopens writes before scoped server refresh succeeds',()=>{
  assert.match(app,/if\(disconnected\)setNetworkNeedsRevalidation\(true\)/);
  assert.match(app,/const loaded=await loadData/);
- assert.match(app,/if\(loaded&&window\.navigator\.onLine!==false\)setNetworkNeedsRevalidation\(false\)/);
+ assert.match(app,/connectionRevision===networkRevisionRef\.current\)setNetworkNeedsRevalidation\(false\)/);
+ assert.match(app,/networkRevisionRef\.current\+\+/);
  assert.match(entry,/网络恢复后尚未重新核验/);
  assert.match(feedback,/网络已恢复 · 先核对班级数据/);
  assert.match(feedback,/onClick=\{onRefreshAuthorized\}/);
