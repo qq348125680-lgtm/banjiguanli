@@ -7,6 +7,7 @@ import {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {AttendanceEntryPanel} from '../../src/components/AttendanceEntryPanel';
 import {ReviewPanel} from '../../src/components/ReviewPanel';
+import {SessionCheckinSummaryPanel} from '../../src/components/SessionCheckinSummaryPanel';
 import '../../src/style.css';
 
 const classId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -23,6 +24,14 @@ const fakeSubmissions=[{
  status:'待审核',review_note:'',created_at:'2026-12-08T02:00:00Z'
 }];
 
+/** Fixed local-only sample: never used as actual attendance or school data. */
+async function syntheticSessionCheckins(startOn:string,endOn:string){
+ return {
+  startOn,endOn,currentRosterCount:2,sessionCount:2,
+  settledSessionCount:1,ongoingSessionCount:1,otherSessionCount:0,
+  checkinCount:3,basis:'虚构浏览器回归夹具',limitation:'只用作组件排版检查'
+ };
+}
 function Fixture(){
  const [network,setNetwork]=useState<'offline'|'recheck'|'ready'>('ready');
  const [selected,setSelected]=useState(firstId);
@@ -52,6 +61,7 @@ function Fixture(){
      <p data-testid="submit-count">提交按钮回调：{writes}</p>
      <p data-testid="review-count">审批按钮回调：{reviews}</p>
     </section>
+    <SessionCheckinSummaryPanel load={syntheticSessionCheckins}/>
     <AttendanceEntryPanel
      roster={roster} completed={completed} uncertainStudentId={null}
      verifyUncertain={()=>{}} selected={selected} setSelected={setSelected}
