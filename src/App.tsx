@@ -16,6 +16,7 @@ import {StudentDossierPanel} from './components/StudentDossierPanel';
 import {BulkGrowthReportPanel} from './components/BulkGrowthReportPanel';
 import {AuditPanel} from './components/AuditPanel';
 import {ReportsPanel} from './components/ReportsPanel';
+import {SessionCheckinSummaryPanel} from './components/SessionCheckinSummaryPanel';
 import {ClassRecordsPanel} from './components/ClassRecordsPanel';
 import {PointRulesPanel} from './components/PointRulesPanel';
 import {ClassOrganizationPanel} from './components/ClassOrganizationPanel';
@@ -151,6 +152,11 @@ export default function App(){
   if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking)
    throw Error('当前无权读取学期综合班务统计');
   return bridges.reader.classSemesterCountsForOwner(classId,startOn,endOn);
+ },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking]);
+ const fetchClassSessionCheckins=useCallback(async(startOn:string,endOn:string)=>{
+  if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking)
+   throw Error('当前无权查看课时签到历史');
+  return bridges.reader.classSessionCheckinSummaryForOwner(classId,startOn,endOn);
  },[bridges,user?.id,classId,owned,isAuthorizedClass,authorizationBlocked,authorizationChecking]);
  const fetchClassRecords=useCallback(async(kind:string,targetPage:number,targetPageSize:number,filters:{studentId?:string;startOn?:string;endOn?:string})=>{
   if(!bridges||!user||!classId||!owned||!isAuthorizedClass||authorizationBlocked||authorizationChecking)throw Error('当前无权读取班级业务记录');
@@ -705,6 +711,7 @@ export default function App(){
     {owned&&!rcCorePilot&&<button type="button" aria-pressed={reportTab==='semester'} className={reportTab==='semester'?'active':''} onClick={()=>setReportTab('semester')}>学期总结</button>}
    </div>
    {(!owned||reportTab==='overview')&&<ReportsPanel items={items} rosterCount={owned?students.length:roster.length} rosterLoaded={rosterLoaded} pendingCount={pendingCount} owned={owned} total={total} loading={loading} onReview={()=>selectView('review')}/>}
+   {owned&&reportTab==='overview'&&<SessionCheckinSummaryPanel key={user.id+':'+classId+':period-checkins'} load={fetchClassSessionCheckins}/>}
    {owned&&!rcCorePilot&&reportTab==='overview'&&<ClassCaseOverviewPanel key={`${user.id}:${classId}:case-overview`} load={fetchClassCaseOverview} roster={roster} onStatus={openCasesByStatus} onOpenCases={()=>openCasesByStatus('全部')}/>}
    {owned&&!rcCorePilot&&reportTab==='week'&&<WeeklyCaseReportPanel key={`${user.id}:${classId}:weekly-report`} load={fetchWeeklyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
    {owned&&!rcCorePilot&&reportTab==='month'&&<MonthlyCaseReportPanel key={`${user.id}:${classId}:monthly-report`} load={fetchMonthlyCaseReport} className={classes.find(c=>c.id===classId)?.name??'当前班级'}/>}
