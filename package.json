@@ -18,7 +18,8 @@
     "release:pilot": "node scripts/release-gate.mjs --require-pilot",
     "release:json": "node scripts/release-gate.mjs --json",
     "local:readonly": "node scripts/local-pilot-readonly-check.mjs",
-    "local:auth-e2e": "node scripts/local-supabase-rc-e2e.mjs"
+    "local:auth-e2e": "node scripts/local-supabase-rc-e2e.mjs",
+    "browser:ui": "node scripts/browser-rc-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.0",
