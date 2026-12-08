@@ -48,7 +48,7 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "2026-12-02：临时本地 Supabase 真实 Auth/E2E 已通过：干部提交→班主任审批→正式入账、驳回不入账、两名不同干部并发唯一入账、两个班主任登录会话并发审批唯一入账，以及回执丢失后的服务器只读核对。仍未完成独立云端测试环境、手机/Windows 实机流程、全量业务兼容与生产迁移验收；正式发布门禁不满足。",
+      "reason": "2026-12-08：对生产班级 Supabase 进行了只读存在性检查：public.v7_cadre_roster(uuid) 和 public.v7_review_attendance(uuid,text,text) 均不存在，v7_pending_student_day_unique 索引亦不存在，class_delegates 现有记录为 0；现有 class_sessions/session_attendance 为生产课时考勤链路（后者 2970 条），旧 attendance 表为 0 条。直接打开 V7 写入将因接口缺失失败，或导致考勤统计口径不一致，故正式验收仍 not_tested。先完成读写口径适配并在隔离环境做真实账号事务与恢复检查。",
       "evidence": [
         "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46818478939"
       ]
@@ -57,7 +57,7 @@
       "id": "security_review",
       "name": "生产数据库高权限函数安全审查",
       "status": "blocked",
-      "reason": "已发现 SECURITY DEFINER 的匿名与登录角色可执行警告，尚未逐函数审核",
+      "reason": "2026-12-08：实际生产班级 Supabase 安全顾问只读检查报告 19 条 anon 可执行 SECURITY DEFINER 函数、33 条 authenticated 可执行 SECURITY DEFINER 函数的警告。已有旧业务触发器及消息/账户等 RPC，不能在生产环境盲目批量 REVOKE。需逐函数核实调用路径、search_path、auth.uid()/角色校验与最小 EXECUTE 授权后再发布；此次未修改数据库。",
       "evidence": []
     },
     {
@@ -83,7 +83,7 @@
       "id": "formal_deployment",
       "name": "经批准的正式地址、账号入口和发布回退方案",
       "status": "blocked",
-      "reason": "现有 GitHub Pages 仅技术预览，不能用于管理真实学生",
+      "reason": "2026-12-08：GitHub main 分支仍仅包含 README；当前完整 V7 源码位于 test/v7-build-verification。已建立正式版代码合入候选 Draft PR #1（https://github.com/qq348125680-lgtm/banjiguanli/pull/1），但因生产考勤接口未安装、历史数据模型不兼容且安全审查未完成，不能合并并以正式版开放学生写入。未变更 main、生产学生资料、数据库结构及实际使用域名。",
       "evidence": []
     }
   ]
