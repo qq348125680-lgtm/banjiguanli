@@ -118,6 +118,12 @@ async function testPublicPreview(page,name,small){
 async function testSyntheticForms(page,name){
  await page.goto(host+'/tests/browser/fixture.html',{waitUntil:'domcontentloaded'});
  await page.getByTestId('fixture-network-controls').waitFor({state:'visible'});
+ const ledger=page.getByRole('region',{name:'课时签到台账（独立只读）'});
+ await ledger.waitFor({state:'visible'});
+ await expectText(ledger,'当前在读学生签到条数','separate legacy ledger');
+ await expectText(ledger,'不是旷课节数','checkin not absence');
+ await expectText(ledger,'3','synthetic check-in sample');
+ await assertNoHorizontalOverflow(page,name+' synthetic class check-ins');
  const submit=page.getByRole('button',{name:'提交待审核'});
  const approve=page.getByRole('button',{name:'批准并入账'});
  await mustBeDisabled(submit,'fixture ready submit',false);
