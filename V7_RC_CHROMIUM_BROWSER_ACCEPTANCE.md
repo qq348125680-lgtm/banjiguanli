@@ -14,7 +14,7 @@
 - workflow：`.github/workflows/v7-rc-browser-ui.yml`
 - 在隔离分支 `test/v7-build-verification` 的 UI/相关脚本变更或手工触发时自动运行。
 - GitHub Runner 固定 Ubuntu 24.04，因为 Playwright 1.56.1 不支持 GitHub 新默认 Ubuntu 26.04 运行器。
-- CI 只安装浏览器测试工具到本次临时 runner，`npm install --no-save --no-package-lock playwright@1.56.1`，`npx playwright install --with-deps chromium`。
+- CI 只安装浏览器控制库到临时 runner（`npm install --no-save --no-package-lock playwright@1.56.1`），直接驱动 Ubuntu 24.04 预装 Google Chrome，不再下载大型浏览器文件。
 - 只在 `127.0.0.1:4179` 启动 Vite，拦截非本机资源、非 GET/HEAD HTTP 请求；不传入 Supabase URL、公钥或任何正式账号。
 - 成功和失败都留存 `artifacts/v7-rc-browser-ui` 图片；成功包含 `results.json`，可在对应 GitHub Actions 的 `v7-rc-browser-synthetic` 附件查看。
 - 该目录不进入正式网站构建；`fixture.html` 不应被用作生产路由。
@@ -25,7 +25,7 @@
 git switch test/v7-build-verification
 npm install --no-audit --no-fund
 npm install --no-save --no-package-lock playwright@1.56.1
-npx playwright install --with-deps chromium
+google-chrome --version # Windows 可直接确保本机 Chrome 已安装
 npm run browser:ui
 ```
 
