@@ -167,7 +167,7 @@ async function main(){
  const results=[];
  try{
   await waitLocalServer(vite);
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,channel:'chrome'});
   for(const profile of profiles){
    const context=await browser.newContext({
     viewport:profile.viewport,isMobile:profile.isMobile,
