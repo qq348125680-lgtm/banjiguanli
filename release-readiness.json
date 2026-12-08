@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-02",
+  "as_of": "2026-12-08",
   "release_target": "智慧班级工作台 V7.0 最小可用正式版（班主任、班干部）",
   "disclaimer": "这是人工维护的验收台账，不是运行环境的自动认证，更不能据此自动启用生产写入。",
   "requirements": [
@@ -48,7 +48,7 @@
       "id": "attendance_flow",
       "name": "考勤登记→待审核→班主任审批→正式考勤完整事务",
       "status": "not_tested",
-      "reason": "2026-12-08：对生产班级 Supabase 进行了只读存在性检查：public.v7_cadre_roster(uuid) 和 public.v7_review_attendance(uuid,text,text) 均不存在，v7_pending_student_day_unique 索引亦不存在，class_delegates 现有记录为 0；现有 class_sessions/session_attendance 为生产课时考勤链路（后者 2970 条），旧 attendance 表为 0 条。直接打开 V7 写入将因接口缺失失败，或导致考勤统计口径不一致，故正式验收仍 not_tested。先完成读写口径适配并在隔离环境做真实账号事务与恢复检查。",
+      "reason": "2026-12-08：生产只读盘点确认，旧版 class_sessions 有 57 课次，session_attendance 有 2970 条“已签到”课时记录；V7 使用的另一张 attendance 日考勤表为 0 条，且其 v7_cadre_roster / v7_review_attendance RPC 及待审核唯一索引均尚不存在。本轮已在隔离分支完成“课时签到台账”独立只读适配，班主任认证后双向绑定班级课次与当前学生、HEAD 精确计数，UI 明确不将签到数计为旷课；旧记录完整保留不迁移。新代码通过 Node 与构建单测，但生产写入/真实账号完整审批/旧数据兼容仍未验收，本门禁不提升。",
       "evidence": [
         "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/46818478939"
       ]
@@ -83,7 +83,7 @@
       "id": "formal_deployment",
       "name": "经批准的正式地址、账号入口和发布回退方案",
       "status": "blocked",
-      "reason": "2026-12-08：GitHub main 分支仍仅包含 README；当前完整 V7 源码位于 test/v7-build-verification。已建立正式版代码合入候选 Draft PR #1（https://github.com/qq348125680-lgtm/banjiguanli/pull/1），但因生产考勤接口未安装、历史数据模型不兼容且安全审查未完成，不能合并并以正式版开放学生写入。未变更 main、生产学生资料、数据库结构及实际使用域名。",
+      "reason": "2026-12-08：已创建正式版 Draft PR #1 作为完整 V7 代码合入候选。因生产数据库缺少 V7 RPC，实际课时签到与 V7 日考勤属于不同业务表，授权表暂无班干部记录，且现有安全顾问高权限函数警告尚未逐项排除，未合并 main、未开启业务写入或改动现有业务数据。课时台账只读兼容已在测试分支完成，详见 V7_RC_LEGACY_SESSION_CHECKIN_COMPAT.md；不代表正式部署完成。",
       "evidence": []
     }
   ]
