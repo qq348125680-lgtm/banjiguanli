@@ -26,7 +26,7 @@ test('runner refuses database credentials and only permits read-only loopback HT
  assert.match(runner,/VITE_V7_WRITE_GATE_ACKNOWLEDGED/);
  assert.match(runner,/if\(!\['GET','HEAD'\]\.includes\(req\.method\(\)\)\)/);
  assert.match(runner,/127\.0\.0\.1:4179/);
- assert.match(runner,/if\(!url\.startsWith\('http:\/\/127\.0\.0\.1:4179\/''\)/);
+ assert.match(runner,/if\(!url\.startsWith\('http:\/\/127\.0\.0\.1:4179\/'\)/);
  assert.doesNotMatch(runner,/v7_review_attendance|\.insert\(|\.update\(|\.delete\(/);
  assert.match(vite,/server:\{host:'127\.0\.0\.1'/);
 });
