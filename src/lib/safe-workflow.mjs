@@ -5,7 +5,31 @@ export const allowedAttendance = Object.freeze(['出勤','迟到','缺勤','事�
 export function createSafeWorkflow(client) {
   if(!client?.auth?.getUser || typeof client.from!=='function' || typeof client.rpc!=='function') throw Error('需要 Supabase 客户端');
   async function user(){const {data,error}=await client.auth.getUser();if(error) throw error;if(!data?.user?.id)throw Error('请先登录');return data.user;}
-  async function roster(classId){await user();assertUuid(classId);const {data,error}=await client.rpc('v7_cadre_roster',{p_class_id:classId});if(error)throw error;return data??[];}
+  async function roster(classId){
+    await user();assertUuid(classId);
+    // Prefer the new, narrow V7 RPC. The older deployed project exposes a
+    // read-only, authenticated my_cadre_roster() function instead, scoped in
+    // SQL to enabled delegations. Fallback ONLY on a genuinely absent RPC.
+    const {data,error}=await client.rpc('v7_cadre_roster',{p_class_id:classId});
+    if(!error){
+      if(!Array.isArray(data))throw Error('服务端花名册未返回有效的学生列表');
+      return data;
+    }
+    if(!['PGRST202','42883'].includes(String(error.code??'')))throw error;
+    const legacy=await client.rpc('my_cadre_roster');
+    if(legacy.error)throw legacy.error;
+    if(!Array.isArray(legacy.data))throw Error('旧版花名册数据不可用，请核对账号授权');
+    const scoped=legacy.data.filter(row=>row?.class_id===classId).map(row=>{
+      assertUuid(row.student_id);
+      if(typeof row.student_name!=='string'||!row.student_name.trim()||
+         row.student_name.length>150||typeof row.student_no!=='string'||row.student_no.length>100){
+        throw Error('旧版花名册字段无效，已停止展示');
+      }
+      return {student_id:row.student_id,student_no:row.student_no,student_name:row.student_name};
+    });
+    if(new Set(scoped.map(row=>row.student_id)).size!==scoped.length)throw Error('旧版花名册存在重复学生编号，已停止展示');
+    return scoped;
+  }
   async function submit({classId,studentId,entryType,date,status,note=''}) {
     const u=await user();assertUuid(classId);assertUuid(studentId);
     if(entryType!=='考勤')throw Error('Alpha9 仅开放考勤提交，其他事项沿用旧版');
