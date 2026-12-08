@@ -36,10 +36,11 @@ jobs:
           node-version: '22'
       - name: Install application dependencies (no live configuration)
         run: npm install --no-audit --no-fund
-      - name: Install pinned browser automation tooling only inside this runner
+      - name: Install pinned Playwright library; use runner's preinstalled Chrome
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
-          npx playwright install --with-deps chromium
+          command -v google-chrome
+          google-chrome --version
       - name: Chromium real browser UI tests (4 emulated viewports, no DB)
         run: npm run browser:ui
       - name: Upload sanitized synthetic browser screenshots and result ledger
