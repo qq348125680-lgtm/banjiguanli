@@ -39,7 +39,7 @@ test('machine-readable status accurately identifies real blockers without author
  assert.equal(r.status,0,r.stderr);
  const j=JSON.parse(r.stdout);
  assert.equal(j.passedCount,3);
- assert.equal(j.asOf,'2026-12-02');
+ assert.equal(j.asOf,manifest.as_of);
  assert.equal(j.technicalBaseline,true);
  assert.equal(j.realAccountPilotEligible,false);
  assert.equal(j.productionAutomaticallyAuthorized,false);
