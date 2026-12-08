@@ -1,0 +1,125 @@
+name: V7 isolated PostgreSQL17 RLS and transaction contract
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/v7-build-verification
+    paths:
+      - '.github/workflows/alpha47-postgres-contract.yml'
+      - 'sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql'
+      - 'sql/v7_event_cases_STAGING_ONLY*.sql'
+      - 'sql/v7_guardian_links_STAGING_ONLY*.sql'
+      - 'sql/v7_case_source_links_STAGING_ONLY*.sql'
+      - 'sql/v7_case_deadlines_STAGING_ONLY*.sql'
+      - 'sql/v7_case_nudges_STAGING_ONLY*.sql'
+      - 'sql/v7_weekly_case_report_STAGING_ONLY*.sql'
+      - 'sql/v7_monthly_case_report_STAGING_ONLY*.sql'
+      - 'sql/alpha45_STAGING_ONLY_ROLLBACK.sql'
+      - 'sql/alpha45_PREFLIGHT_READONLY.sql'
+      - 'tests/postgres/**'
+      - 'src/lib/safe-workflow.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic-contract-only
+          POSTGRES_DB: v7_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d v7_contract_test"
+          --health-interval 4s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: synthetic-contract-only
+      PGDATABASE: v7_contract_test
+      PGCONNECT_TIMEOUT: '10'
+    steps:
+      - name: Checkout safe development branch
+        uses: actions/checkout@v4
+      - name: Install isolated PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql-client
+          fi
+          psql --version
+      - name: Seed strictly synthetic students, owners, delegates and RLS
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/bootstrap.sql
+      - name: Apply Alpha45/47 draft in disposable PostgreSQL only
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql
+      - name: Prove scope checks and atomic approval / rejection
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/permission-transactions.sql
+      - name: Race two independent approvals against one pending request
+        run: bash tests/postgres/concurrent-review.sh
+      - name: Race two independent cadres inserting one pending attendance
+        run: bash tests/postgres/concurrent-submission.sh
+      - name: Race teacher approval against a second cadre's pending INSERT
+        run: bash tests/postgres/approve-submit-overlap.sh
+      - name: Apply event case schema only in disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_event_cases_STAGING_ONLY.sql
+      - name: Verify event owner/delegate assignment, feedback, review, history and RLS
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/event-case-lifecycle.sql
+      - name: Apply owner-controlled deadlines and class workload summaries
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_deadlines_STAGING_ONLY.sql
+      - name: Verify deadline audit, expired cases and teacher-only class statistics
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/event-deadline-lifecycle.sql
+      - name: Apply in-app event nudges in disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_nudges_STAGING_ONLY.sql
+      - name: Verify nudge creation, owner/cadre handoff, feedback resolution and one-day cooldown
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/case-nudge-lifecycle.sql
+      - name: Apply explicit family-contact relationships in disposable PostgreSQL only
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_guardian_links_STAGING_ONLY.sql
+      - name: Check teacher-only family contacts and verified/disabled state history
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/guardian-links-lifecycle.sql
+      - name: Roll back guardian link tables and functions
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_guardian_links_STAGING_ONLY_ROLLBACK.sql
+      - name: Create six fake source tables and records as pre-existing business data
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/source-record-fixtures.sql
+      - name: Apply owner-verified original event source mapping
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_source_links_STAGING_ONLY.sql
+      - name: Test all six original record links, no duplicates, cross-student denial and no original-row writes
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/event-source-link-lifecycle.sql
+      - name: Install read-only owner weekly case activity report
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_weekly_case_report_STAGING_ONLY.sql
+      - name: Verify weekly counts,家校跟进, class owner restrictions and month boundaries
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/weekly-case-report.sql
+      - name: Install teacher-only monthly report aggregate in disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_monthly_case_report_STAGING_ONLY.sql
+      - name: Validate month boundaries, synthetic family followups and unauthorized report denial
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/monthly-case-report.sql
+      - name: Roll back read-only monthly report RPC
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_monthly_case_report_STAGING_ONLY_ROLLBACK.sql
+      - name: Roll back read-only weekly report RPC
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_weekly_case_report_STAGING_ONLY_ROLLBACK.sql
+      - name: Roll back only new event case source mapping
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_source_links_STAGING_ONLY_ROLLBACK.sql
+      - name: Remove only synthetic source fixtures and recheck attendance baseline
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/source-record-fixtures-cleanup.sql
+      - name: Roll back synthetic case-nudge module before parent case tables
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_nudges_STAGING_ONLY_ROLLBACK.sql
+      - name: Roll back deadline extension without touching preexisting event cases
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_case_deadlines_STAGING_ONLY_ROLLBACK.sql
+      - name: Roll back event case tables and RPCs without affecting existing data
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/v7_event_cases_STAGING_ONLY_ROLLBACK.sql
+      - name: Roll back only added V7 database objects
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/alpha45_STAGING_ONLY_ROLLBACK.sql
+      - name: Verify no data loss and no new object remains
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/postgres/rollback-assert.sql
+      - name: Backup and restore a deliberately damaged synthetic database
+        run: bash tests/postgres/backup-restore.sh
+      - name: Explain environment scope
+        run: |
+          echo "PASS: ephemeral local PostgreSQL 17 completed RLS, RPC, concurrency, rollback and backup restore checks."
+          echo "No Supabase project credentials, connections, production data or personal student records used."

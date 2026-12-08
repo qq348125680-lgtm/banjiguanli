@@ -1,0 +1,52 @@
+name: V7 RC real local Supabase Auth RLS and attendance E2E (disposable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/v7-build-verification]
+    paths:
+      - 'tests/local-supabase/**'
+      - 'scripts/local-supabase-rc-e2e.mjs'
+      - 'scripts/local-rc-transport-faults.mjs'
+      - 'tests/rc-local-transport-faults.test.mjs'
+      - 'scripts/local-pilot-readonly-check.mjs'
+      - 'scripts/local-pilot-preflight.mjs'
+      - 'tests/rc-local-auth-e2e-contract.test.mjs'
+      - 'package.json'
+      - 'sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql'
+      - 'src/lib/safe-workflow.mjs'
+      - '.github/workflows/v7-rc-local-auth-e2e.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v7-rc-local-auth-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-auth-rls-attendance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout temporary-only test branch
+        uses: actions/checkout@v4
+      - name: Install Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install declared app dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Supabase CLI (no Supabase cloud login)
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Verify CLI is present
+        run: |
+          supabase --version
+          supabase init --help >/dev/null
+          supabase migration new --help >/dev/null
+      - name: Real local Auth, RLS and attendance transaction on disposable Docker stack
+        run: npm run local:auth-e2e
+      - name: Note scope
+        if: success()
+        run: |
+          echo 'PASS: REAL LOCAL Supabase Auth, PostgREST RLS, submit/review/posted attendance (invented identities only).' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No Supabase cloud login, linked project, business data or remote database mutations.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Production release gate and actual mobile/desktop acceptance remain pending.' >> "$GITHUB_STEP_SUMMARY"

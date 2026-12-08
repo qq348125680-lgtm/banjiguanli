@@ -1,0 +1,37 @@
+{
+  "name": "smart-class-v7-build-gate",
+  "version": "7.0.47-alpha",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "verify:source": "node tests/source-contract.mjs",
+    "preflight:offline": "node scripts/offline-preflight.mjs",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "smoke:preview": "node scripts/smoke-preview.mjs",
+    "release:status": "node scripts/release-gate.mjs --status",
+    "release:gate": "node scripts/release-gate.mjs --require-ready",
+    "staging:readonly": "node scripts/staging-readonly-check.mjs",
+    "release:pilot": "node scripts/release-gate.mjs --require-pilot",
+    "release:json": "node scripts/release-gate.mjs --json",
+    "local:readonly": "node scripts/local-pilot-readonly-check.mjs",
+    "local:auth-e2e": "node scripts/local-supabase-rc-e2e.mjs",
+    "browser:ui": "node scripts/browser-rc-smoke.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.57.0",
+    "lucide-react": "0.468.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.11",
+    "@types/react-dom": "19.1.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.2",
+    "vite": "6.3.5"
+  }
+}

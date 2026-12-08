@@ -1,0 +1,9 @@
+-- DEPRECATED / NOT FOR EXECUTION.
+-- Alpha9 was an early reference draft. It contained a DROP POLICY replacement
+-- of the existing cadre INSERT policy that could disrupt an existing class system.
+-- Alpha45 supersedes it with a staging-only approach that preserves old policies.
+-- USE INSTEAD:
+-- 1. sql/alpha45_PREFLIGHT_READONLY.sql
+-- 2. sql/alpha45_STAGING_ONLY_SAFE_MIGRATION.sql (ISOLATED TEST DB ONLY)
+-- 3. sql/alpha45_STAGING_ONLY_ROLLBACK.sql (ISOLATED TEST DB ONLY)
+-- No executable statements remain in this archived file.
