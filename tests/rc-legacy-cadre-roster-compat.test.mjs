@@ -44,7 +44,7 @@ test('401 / RLS / timeout errors cannot be bypassed with legacy RPC fallback',as
 });
 test('failed old RPC and missing rows are not confused with authorized content',async()=>{
  const {api}=mock({legacyError:{code:'42501',message:'RLS denied'}});
- await assert.rejects(api.roster(cls),/RLS denied/);
+ await assert.rejects(api.roster(cls),error=>error?.code==='42501'&&error?.message==='RLS denied');
  const o=mock({legacyData:[row(elsewhere,b)]});
  assert.deepEqual(await o.api.roster(cls),[]);
 });
