@@ -1,6 +1,7 @@
 import {validateRecordPage,validateRecordDates,CLASS_RECORD_KINDS,CLASS_RECORDS} from './class-records.mjs';
 import {buildClassEventFeed} from './class-event-system.mjs';
 import {buildClassRelationships} from './class-relationships.mjs';
+import {batchNonemptyIds,summarizeClassSessionCheckins,MAX_CLASS_SESSIONS,SESSION_ID_BATCH,STUDENT_ID_BATCH} from './class-session-checkin-summary.mjs';
 /** V7 Alpha8 safe read-only bridge. Never calls insert/update/delete/upsert/rpc. */
 export const MAPPING=Object.freeze({
   submissions:'cadre_submissions',students:'students',classes:'classes',delegates:'class_delegates',
@@ -110,6 +111,49 @@ export function createReadOnlyBridge(client){
    return [kind,count];
   }));
   return {startOn,endOn,currentRosterCount,counts:Object.fromEntries(rows)};
+ }
+ /** Independent class-period check-in ledger; never mix with day attendance.
+  * Scope by owner-authenticated class sessions AND current class students.
+  * Only COUNT/HEAD for check-ins; no private status, note or student record rows.
+  */
+ async function classSessionCheckinSummaryForOwner(classId,startOn,endOn){
+  assertUuid(classId);
+  if(!startOn||!endOn)throw Error('请先选择课时统计起止日期');
+  validateRecordDates(startOn,endOn);
+  await verifyOwner(classId);
+  const members=await studentsForOwner(classId);
+  if(members.length>500)throw Error('当前在读人数超过查询安全上限');
+  const {data:sessions,error:sessionError,count:sessionCount}=await client.from('class_sessions')
+   .select('id,state',{count:'exact'}).eq('class_id',classId)
+   .gte('session_date',startOn).lte('session_date',endOn)
+   .order('session_date',{ascending:false}).limit(MAX_CLASS_SESSIONS+1);
+  if(sessionError)throw sessionError;
+  if(!Array.isArray(sessions)||!Number.isSafeInteger(sessionCount)||sessionCount<0||
+     sessionCount!==sessions.length||sessions.length>MAX_CLASS_SESSIONS){
+   throw Error('课次查询不完整或超过安全查询上限，请缩短日期范围');
+  }
+  // Never ask session_attendance without *both* narrow session_id and
+  // verified current student_id whitelists.
+  let checkins=0;
+  if(sessions.length&&members.length){
+   const sessionBatches=batchNonemptyIds(sessions.map(row=>row.id),SESSION_ID_BATCH);
+   const studentBatches=batchNonemptyIds(members.map(row=>row.id),STUDENT_ID_BATCH);
+   for(const sessionIds of sessionBatches){
+    for(const studentIds of studentBatches){
+     const {count,error}=await client.from('session_attendance')
+      .select('id',{count:'exact',head:true})
+      .in('session_id',sessionIds).in('student_id',studentIds);
+     if(error)throw error;
+     if(!Number.isSafeInteger(count)||count<0||
+        count>sessionIds.length*studentIds.length)throw Error('课时签到计数缺失、重复或异常');
+     checkins+=count;
+     if(!Number.isSafeInteger(checkins))throw Error('课时签到统计数量超出可靠范围');
+    }
+   }
+  }
+  return summarizeClassSessionCheckins({
+   startOn,endOn,currentRosterCount:members.length,sessions,checkins
+  });
  }
  /** Read a class's current seats, dorms and cadre assignments with server RLS enforced. */
  async function classOrganizationForOwner(classId){
@@ -223,5 +267,5 @@ export function createReadOnlyBridge(client){
   }));
   return {student,sections:Object.fromEntries(results)};
  }
- return Object.freeze({user,ownedClasses,authorizedClasses,studentsForOwner,submissionsForOwner,mySubmissions,pendingCountForOwner,auditForOwner,dossierForOwner,dossierPageForOwner,classRecordsForOwner,classSemesterCountsForOwner,classOrganizationForOwner,classEventsForOwner,classRelationshipsForOwner,pointRulesForOwner,cadreDirectoryForOwner});
+ return Object.freeze({user,ownedClasses,authorizedClasses,studentsForOwner,submissionsForOwner,mySubmissions,pendingCountForOwner,auditForOwner,dossierForOwner,dossierPageForOwner,classRecordsForOwner,classSemesterCountsForOwner,classSessionCheckinSummaryForOwner,classOrganizationForOwner,classEventsForOwner,classRelationshipsForOwner,pointRulesForOwner,cadreDirectoryForOwner});
 }
