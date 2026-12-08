@@ -37,3 +37,12 @@ npm run browser:ui
 - 没有验证班主任和班干部真实登录后全部业务链路；本地夹具只验证 React 表单及导航交互。
 - 没有测试独立云端 Supabase、生产数据迁移、生产备份/恢复和学校正式发布。
 - 即使 Chromium CI 全部通过，正式版 10 项门禁仍不能自动记作更多通过，只有可复核的完整验收证据才可更改状态。
+
+
+## 2026-12-08 本轮已通过的真实浏览器证据
+
+- [Chrome / Playwright · 四种模拟屏幕规格全部 PASS（安装中文字体后的最终截图）](https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/48079853568)
+- 工作流成功验证：公开无数据页面的导航、考勤/审核/打印禁用和无水平溢出；独立虚构数据的真实 React 考勤/审核组件在 offline / reconnect-recheck / ready 三种状态下按钮正确锁定及解锁，并完成审核二次确认。
+- 四种视口：360×780、390×844、768×1024、1440×900；**零个外部网络请求，零个模拟页面业务 API 写入**。
+- GitHub Action 附件 `v7-rc-browser-synthetic` 包含 20 张截图和 `results.json`，有效期按照工作流设置为七天。首次截图曾因 Linux 测试运行器缺少中文字体显示方框；现已通过安装 Noto CJK 字体修复，第二轮实际截图中文正常。
+- 这是**浏览器模拟视口**的工程验收，不是实际手机、平板或 Windows 电脑上的完整账号验收，因此 `device_acceptance` 门禁仍保持 `not_tested`。
