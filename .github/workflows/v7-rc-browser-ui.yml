@@ -41,6 +41,11 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
           command -v google-chrome
           google-chrome --version
+      - name: Install CJK font fallback for legible Chinese screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match -f '%{family}\n' 'Noto Sans CJK SC' | grep -F 'Noto Sans CJK'
       - name: Chromium real browser UI tests (4 emulated viewports, no DB)
         run: npm run browser:ui
       - name: Upload sanitized synthetic browser screenshots and result ledger
