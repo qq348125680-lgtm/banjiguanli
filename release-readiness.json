@@ -74,9 +74,9 @@
       "id": "device_acceptance",
       "name": "班主任和班干部手机、电脑操作回归验收",
       "status": "not_tested",
-      "reason": "2026-12-08：新增实际 Chromium 浏览器自动验收：360、390、768、1440 px 视口的公开无数据预览模块导航、禁用写入、横向溢出检查，以及使用真实 React 考勤/审核组件的虚构数据夹具，验证离线禁用、重连后待核验、核验解锁、审核二次确认与防止重复提交。4种模拟视口均已通过，截图可由 GitHub Actions 附件复核。但这些只是 Chrome 浏览器模拟设备，尚未进行学校真实安卓/iOS/Windows 设备、实际登录账号及真实网络切换现场验收，所以门禁维持 not_tested。",
+      "reason": "2026-12-08：Chrome/Playwright 在 360px、390px、768px、1440px 四种模拟视口中完成真实浏览器操作，成功检查无数据预览导航、禁用正式写入、中文截图与横向溢出，虚构数据夹具验证真实 React 考勤/审核表单的离线锁定、重连待核验、解锁、二次确认及禁止重复提交。共 20 张可复核截图，中文字体测试环境已修复；浏览器模拟未替代实际安卓/iOS/Windows 设备、真实账号授权、网络切换与学校现场签字验收，所以该项仍不满足正式发布门禁。",
       "evidence": [
-        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/48079464586"
+        "https://github.com/qq348125680-lgtm/banjiguanli/actions/runs/48079853568"
       ]
     },
     {
